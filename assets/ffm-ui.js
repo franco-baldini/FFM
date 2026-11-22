@@ -225,7 +225,20 @@ export class Manipulate {
     const speedsSync = () => speeds.forEach(([k, b]) => b.setAttribute('aria-pressed', String(this.ui[p.id].speed === k)));
     const vl = el('span');
     anim.append(vl, num, bDn, bPlay, bUp, spL, sp);
-    row.append(lab, r, plus, out, anim);
+    // tacche sul binario del cursore (soglie, valori notevoli): {v, label, color}
+    const rw = el('div', 'ffm-rw');
+    rw.appendChild(r);
+    const marks = (p.marks || []).map(mk => {
+      const t = el('span', 'ffm-mark');
+      t.style.left = `calc(8px + (100% - 16px) * ${(mk.v - p.min) / (p.max - p.min)})`;
+      t.style.setProperty('--mc', mk.color || '#1565c0');
+      const l = el('span', 'ffm-mark-l');
+      t.appendChild(l);
+      rw.appendChild(t);
+      return [mk, l];
+    });
+    if (marks.length) row.classList.add('has-marks');
+    row.append(lab, rw, plus, out, anim);
     const stepBy = d => {
       const st = +(p.step || (p.max - p.min) / 100);
       this.stop(p.id);
@@ -247,7 +260,7 @@ export class Manipulate {
     bDn.addEventListener('click', () => stepBy(-1));
     bUp.addEventListener('click', () => stepBy(1));
     bPlay.addEventListener('click', () => (this.anims[p.id] ? this.stop(p.id) : this.play(p.id)));
-    this.ui[p.id] = { row, lab, r, out, num, plus, anim, bPlay, bDn, bUp, spL, vl, speeds, speedsSync, speed: 0.15 };
+    this.ui[p.id] = { row, lab, r, out, num, plus, anim, bPlay, bDn, bUp, spL, vl, speeds, speedsSync, marks, speed: 0.15 };
     speedsSync();
     return row;
   }
@@ -261,36 +274,59 @@ export class Manipulate {
     const ring = el('div', 'ring');
     const knob = el('div', 'knob');
     pad.append(ring, knob);
+    // pd.paint(ctx, lato, V): disegna il fondo della piastra (per esempio una mappa di livelli)
+    let map = null;
+    if (pd.paint) {
+      map = el('canvas', 'map');
+      pad.prepend(map);
+      pad.classList.add('painted');
+    }
+    if (pd.size) { pad.style.width = `${pd.size}px`; pad.style.height = `${pd.size}px`; }
     const side = el('div', 'ffm-padside');
     const out = el('output');
-    const bPlay = el('button', 'ffm-btn');
-    bPlay.type = 'button';
-    side.append(out, bPlay);
+    side.append(out);
+    let bPlay = null;
+    if (pd.playLabel) {
+      bPlay = el('button', 'ffm-btn');
+      bPlay.type = 'button';
+      side.append(bPlay);
+      bPlay.addEventListener('click', () => (this.anims[pd.th] ? this.stop(pd.th) : this.play(pd.th, { speed: pd.speed })));
+    }
     row.append(lab, pad, side);
     let down = false;
+    const off = () => !!pd.disabled?.(this.vals);
     const pick = e => {
       const b = pad.getBoundingClientRect();
       const x = ((e.clientX - b.left) / b.width * 2 - 1) * pd.extent;
       const y = (1 - (e.clientY - b.top) / b.height * 2) * pd.extent;
-      this.stop(pd.th);
+      if (pd.th) this.stop(pd.th);
       this.userSet(pd.fromXY(x, y, this.vals));
     };
-    pad.addEventListener('pointerdown', e => { down = true; pad.setPointerCapture(e.pointerId); pick(e); this.hl(null); });
+    pad.addEventListener('pointerdown', e => {
+      if (off()) return;
+      down = true;
+      pad.setPointerCapture(e.pointerId);
+      pd.onGrab?.(this);
+      pick(e);
+      this.hl(null);
+    });
     pad.addEventListener('pointermove', e => { if (down) pick(e); });
-    const up = () => { down = false; };
+    const up = () => { if (down) { down = false; pd.onRelease?.(this); } };
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
     pad.addEventListener('keydown', e => {
-      const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-      if (!k) return;
+      const k = ARROWS[e.key];
+      if (!k || off()) return;
       e.preventDefault();
       const [x, y] = pd.toXY(this.vals);
       const d = pd.extent * 0.04;
-      this.stop(pd.th);
+      if (pd.th) this.stop(pd.th);
+      pd.onGrab?.(this);
       this.userSet(pd.fromXY(x + k[0] * d, y + k[1] * d, this.vals));
     });
-    bPlay.addEventListener('click', () => (this.anims[pd.th] ? this.stop(pd.th) : this.play(pd.th, { speed: pd.speed })));
-    this.ui[pd.id] = { row, lab, pad, ring, knob, out, bPlay, pd };
+    pad.addEventListener('keyup', e => { if (ARROWS[e.key] && !off()) pd.onRelease?.(this); });
+    this.ui[pd.id] = { row, lab, pad, ring, knob, out, bPlay, map, pd, key: null };
     return row;
   }
 
@@ -337,6 +373,7 @@ export class Manipulate {
       u.speeds.forEach(([, b, i]) => { b.textContent = tr([UI.slow, UI.normal, UI.fast][i]); });
       u.bDn.title = tr(UI.stepDown);
       u.bUp.title = tr(UI.stepUp);
+      u.marks.forEach(([mk, l]) => { l.innerHTML = tr(mk.label); });
     }
     for (const pd of s.pads || []) {
       const u = this.ui[pd.id];
@@ -372,7 +409,7 @@ export class Manipulate {
     this.roEls = (s.readouts || []).map(r => {
       const b = el('div', `ffm-eq ffm-ro ${r.cls || 'green'}`);
       const l = el('span', 'l');
-      if (r.label) l.innerHTML = tr(r.label);
+      if (r.label) l.innerHTML = `<span>${tr(r.label)}</span>`;
       if (r.eq) l.insertAdjacentHTML('beforeend', s.eq[`${r.eq}_${I18N.lang}`] || s.eq[r.eq] || '');
       const v = el('span', 'v');
       b.append(l, v);
@@ -436,9 +473,27 @@ export class Manipulate {
       const rr = pd.ringR ? pd.ringR(V) / e * 100 : 0;
       Object.assign(u.ring.style, { width: `${rr}%`, height: `${rr}%`, left: `${50 - rr / 2}%`, top: `${50 - rr / 2}%`, display: rr ? '' : 'none' });
       u.out.innerHTML = pd.show(V);
-      const playing = !!this.anims[pd.th];
-      u.bPlay.textContent = (playing ? '❚❚ ' : '▶ ') + tr(playing ? pd.stopLabel : pd.playLabel);
-      u.bPlay.setAttribute('aria-pressed', String(playing));
+      const dis = !!pd.disabled?.(V);
+      u.pad.classList.toggle('off', dis);
+      u.pad.setAttribute('aria-disabled', String(dis));
+      u.knob.style.display = dis ? 'none' : '';
+      if (u.map) {
+        const side = u.pad.clientWidth, key = `${side}|${pd.paintKey ? pd.paintKey(V) : ''}`;
+        if (side && key !== u.key) {
+          u.key = key;
+          const s = Math.min(window.devicePixelRatio || 1, 2);
+          u.map.width = u.map.height = Math.round(side * s);
+          const ctx = u.map.getContext('2d');
+          ctx.setTransform(s, 0, 0, s, 0, 0);
+          ctx.clearRect(0, 0, side, side);
+          pd.paint(ctx, side, V);
+        }
+      }
+      if (u.bPlay) {
+        const playing = !!this.anims[pd.th];
+        u.bPlay.textContent = (playing ? '❚❚ ' : '▶ ') + tr(playing ? pd.stopLabel : pd.playLabel);
+        u.bPlay.setAttribute('aria-pressed', String(playing));
+      }
     }
     for (const st of s.setters || []) {
       const u = this.ui[st.id];
@@ -464,7 +519,7 @@ export class Manipulate {
     this.last = now;
     if (this.tw) {
       const { from, to, t0, dur, done } = this.tw;
-      const u = Math.min(1, (now - t0) / dur);
+      const u = dur > 0 ? Math.min(1, Math.max(0, (now - t0) / dur)) : 1;
       const e = ease(u);
       for (const k in to) this.vals[k] = from[k] + (to[k] - from[k]) * e;
       if (u >= 1) {
@@ -526,7 +581,9 @@ export class Manipulate {
     this.stopAll();
     this.markState(st);
     const target = typeof st.set === 'function' ? st.set(this.vals) : st.set;
-    this.animateTo(target, st.duration ?? 1100, () => st.after?.(this));
+    // duration può dipendere dallo stato di partenza; 0 = salto, senza transizione
+    const dur = typeof st.duration === 'function' ? st.duration(this.vals) : st.duration ?? 1100;
+    this.animateTo(target, dur, () => st.after?.(this));
   }
 
   play(id, o = {}) {

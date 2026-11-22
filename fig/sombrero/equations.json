@@ -1,9 +1,11 @@
 {
   "V": "V(\\varphi) = -\\class{p-mu}{\\mu}^{2}\\,|\\varphi|^{2} + \\class{p-la}{\\lambda}\\,|\\varphi|^{4}",
-  "valley": "|\\varphi|_{v} = \\dfrac{\\class{p-mu}{\\mu}}{\\sqrt{2\\class{p-la}{\\lambda}}}\\qquad V_{\\min} = -\\dfrac{\\class{p-mu}{\\mu}^{4}}{4\\class{p-la}{\\lambda}}",
-  "SK": "V_{K} = V(\\varphi) + \\dfrac{\\class{p-ep}{\\varepsilon}}{|\\varphi|_{v}^{4}}\\bigl(\\varphi_{1}^{2} - \\varphi_{2}^{2}\\bigr)^{2}",
-  "ro_v": "|\\varphi|_{v} =",
-  "ro_V": "V(\\varphi_{0}) =",
+  "slide": "\\hat{S}(t_{0}) \\;\\rightarrow\\; \\hat{S}(t_{0} + \\theta) \\qquad \\dfrac{\\partial V}{\\partial \\theta} = 0",
+  "dt": "\\Delta t \\;\\propto\\; \\dfrac{1}{\\class{p-q}{Q_{\\mathrm{Cs}}} - Q_{\\mathrm{critico}}}",
+  "wake": "\\class{p-q}{Q_{\\mathrm{Cs}}} > Q_{\\mathrm{critico}}",
+  "sleep": "\\class{p-q}{Q_{\\mathrm{Cs}}} < Q_{\\mathrm{critico}}",
+  "ro_e": "\\class{p-q}{Q_{\\mathrm{Cs}}} - Q_{\\mathrm{critico}} =",
+  "ro_dt": "\\Delta t =",
   "ro_dV": "\\Delta V = V(\\varphi_{0}) - V_{\\min} =",
-  "ro_b": "\\class{p-ep}{\\varepsilon} ="
+  "ro_d": "\\delta ="
 }

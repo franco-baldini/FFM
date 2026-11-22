@@ -25,8 +25,9 @@ export function niceTicks(lo, hi, n = 5) {
 export const fmtTick = (v, t) => fmt(v, t.d);
 
 // --- etichette miste: "parole $x_1$ altre parole"; nel modo matematico: _x, _{xy}, ^x, \dot{x}, lettere greche alla TeX
-const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', infty: '∞', cdot: '·', le: '≤', ge: '≥' };
-const greek = m => m.replace(/\\([A-Za-z]+)/g, (all, w) => (w === 'dot' ? all : GREEK[w] ?? all));
+const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', infty: '∞', cdot: '·', le: '≤', ge: '≥', partial: '∂' };
+// come in TeX, lo spazio che segue un comando non conta
+const greek = m => m.replace(/\\([A-Za-z]+) ?/g, (all, w) => (w === 'dot' ? all : GREEK[w] ?? all));
 function parse(s) {
   const runs = [];
   const parts = String(s).split('$');

@@ -258,7 +258,8 @@ export class View3D {
     return new THREE.MeshPhongMaterial({ color: c, emissive: c.clone().multiplyScalar(glow), shininess: 60, specular: new THREE.Color(0.3, 0.3, 0.3) });
   }
 
-  sphere(id, p, { r = 0.035, color = '#c62828', lift = true, glow = 0.35 } = {}) {
+  // ghost: opacità di un'immagine tenue della sfera che resta visibile quando una superficie la nasconde
+  sphere(id, p, { r = 0.035, color = '#c62828', lift = true, glow = 0.35, opacity = 1, ghost = 0 } = {}) {
     let o = this.objs[id];
     if (!o) {
       o = this.objs[id] = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), this.mat(color, glow));
@@ -266,13 +267,64 @@ export class View3D {
     }
     o.material.color.set(color);
     o.material.emissive.set(color).multiplyScalar(glow);
+    if (o.material.transparent !== (opacity < 1)) { o.material.transparent = opacity < 1; o.material.needsUpdate = true; }
+    o.material.opacity = opacity;
+    if (ghost > 0 && !o.userData.ghost) {
+      const gm = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
+      gm.renderOrder = 20;
+      o.add(gm);
+      o.userData.ghost = gm;
+    }
+    if (o.userData.ghost) {
+      o.userData.ghost.material.color.set(color);
+      o.userData.ghost.material.opacity = ghost * opacity;
+      o.userData.ghost.visible = ghost * opacity > 0.01;
+    }
     o.scale.setScalar(r);
     const w = this.W(...p);
     if (lift) w.z += r * 0.8;
     o.position.copy(w);
+    o.visible = opacity > 0.01;
+    this.dirty = true;
+    return o;
+  }
+
+  // gruppo di sferette (punti equivalenti, tracce): pts in coordinate dei dati; opacity: numero o elenco, una per punto
+  dots(id, pts, { r = 0.016, color = '#c62828', opacity = 1, lift = true, glow = 0.3 } = {}) {
+    let o = this.objs[id];
+    if (!o) {
+      o = this.objs[id] = new THREE.Group();
+      o.userData.geo = new THREE.SphereGeometry(1, 16, 10);
+      this.scene.add(o);
+    }
+    while (o.children.length < pts.length) {
+      const m = this.mat(color, glow);
+      m.transparent = true;
+      o.add(new THREE.Mesh(o.userData.geo, m));
+    }
+    o.children.forEach((c, i) => {
+      const a = i < pts.length ? (Array.isArray(opacity) ? opacity[i] : opacity) : 0;
+      c.visible = a > 0.01;
+      if (!c.visible) return;
+      c.material.color.set(color);
+      c.material.emissive.set(color).multiplyScalar(glow);
+      c.material.opacity = a;
+      c.scale.setScalar(r);
+      const w = this.W(...pts[i]);
+      if (lift) w.z += r * 0.8;
+      c.position.copy(w);
+    });
     o.visible = true;
     this.dirty = true;
     return o;
+  }
+
+  // ruota un oggetto attorno all'asse verticale: vale per riquadri con x e y simmetrici e in ugual scala
+  spin(id, a) {
+    const o = this.objs[id];
+    if (!o) return;
+    (o.grp || o).rotation.z = a;
+    this.dirty = true;
   }
 
   // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo)

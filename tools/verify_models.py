@@ -71,7 +71,39 @@ V = lambda p: -mu**2 * (p[0]**2 + p[1]**2) + la * (p[0]**2 + p[1]**2) ** 2
 r = minimize(V, [0.3, 0.2]).x
 print('\nSOMBRERO (μ = √2, λ = 1, come nella Figura 23)')
 print(f'  raggio della valle: JS {s["v"]:.6f}, minimo numerico {np.hypot(*r):.6f}, formula μ/√(2λ) {mu/np.sqrt(2*la):.6f}')
-print(f'  fondo della valle: JS {s["Vmin"]:.6f}, numerico {V(r):.6f} (scala della figura: −1)')
+print(f'  fondo della valle: JS {s["Vmin"]:.6f}, numerico {V(r):.6f} (scala della figura: −1); cocuzzolo: {s["V0"]:.6f}')
 print(f'  variazione di V lungo la valle (deve essere 0): {s["valleyVariation"]:.2e}')
-print(f'  con ε = 0,3: V a 45° {s["K"]["at45"]:.4f} (= Vmin), V a 0° {s["K"]["at0"]:.4f}, soglia lungo la valle {s["K"]["barrier"]:.4f} (= ε)')
-print(f'  taglio a V = 0,5 lungo θ = 0: r = {s["rTop0"]:.4f}; V lì = {V([s["rTop0"],0]):.4f}')
+print(f'  curvatura radiale nella valle: JS {s["curvature"]:.5f}, attesa 4μ² = {4*mu**2:.5f}')
+print(f'  taglio a V = 0,5: r = {s["rTop"]:.4f}; V lì = {s["VatRTop"]:.4f}')
+
+print('\nCAMPIONAMENTO, eq. (37): intervallo = 1/(Q_Cs − Q_critico), Q_critico = 1')
+for q, dt in s['interval'].items():
+    print(f'  Q_Cs = {q}: JS {dt:.4f}, atteso {1/(float(q)-1):.4f}')
+print(f'  alla soglia: {s["intervalAtThreshold"]}; sotto la soglia: {s["intervalBelow"]} (il campionamento non ha luogo)')
+print(f'  durata del salto {s["TS"]} < intervallo minimo del cursore {s["interval"]["2.5"]:.4f}: {s["TS"] < s["interval"]["2.5"]}')
+print(f'  ciclo: risveglio a {s["QW"]}, sonno a {s["QS"]} (Figura 63, misurati sul disegno: 1,668 e 0,250)')
+
+print('\nDISCESA DI RIFERIMENTO (§13.3.2): eccedenza che cala linearmente')
+def cont(e0, T):
+    N = e0 * T / 2
+    return [T * (1 - np.sqrt(max(0.0, 1 - 2 * k / (e0 * T)))) for k in range(1, int(np.ceil(N - 1e-9)))]
+def disc(e0, T):
+    t, ts = 0.0, []
+    while True:
+        e = e0 * (1 - t / T)
+        if e <= 0: break
+        t += 1 / e
+        if t >= T: break
+        ts.append(t)
+    return ts
+for d in s['descents']:
+    e0, T = d['e0'], d['T']
+    c, m = cont(e0, T), disc(e0, T)
+    crep = lambda ts, dl: sum(1 for t in ts if t < T and (1 / (e0 * (1 - t / T))) / (T - t) > dl)
+    rest = lambda ts, f: sum(1 for t in ts if t > T * (1 - 1 / f)) / len(ts)
+    print(f'  e0 = {e0}, T = {T}: campionamenti JS {d["n"]} · continuo {len(c)} (formula {d["total"]:.2f}) · mappa discreta {len(m)}')
+    print(f'     regione con δ > 0,1: attesi 1/(2δ) = 5 · JS {d["crep01"]} · continuo {crep(c, 0.1)} · mappa {crep(m, 0.1)}')
+    if e0 * T / 2 > 60:
+        print(f'     regione con δ > 0,01: attesi 50 · JS {d["crep001"]} · continuo {crep(c, 0.01)} · mappa {crep(m, 0.01)}')
+    print(f'     intervallo raddoppiato: resta 1/4 · JS {d["rest2"]:.4f} · continuo {rest(c, 2):.4f} · mappa {rest(m, 2):.4f}')
+    print(f'     a metà eccedenza: restano JS {d["leftHalf"]:.3f} = 1/(2δ) con δ = {d["driftHalf"]:.5f}: {1/(2*d["driftHalf"]):.3f}')

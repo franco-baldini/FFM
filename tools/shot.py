@@ -2,7 +2,7 @@
 
 Uso: python3 tools/shot.py <cartella del sito> <cartella dei fotogrammi>
 Serve il sito su 127.0.0.1:8765, apre la tavola a 1280 px e a 390 px, registra errori della console,
-fotografa le figure, prova uno stato notevole e le varianti.
+fotografa le figure, prova gli stati notevoli e le varianti.
 """
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -24,12 +24,18 @@ try:
             pg.goto('http://127.0.0.1:8765/index.html')
             pg.wait_for_timeout(4000)
             pg.screenshot(path=f'{out}/{name}_full.png', full_page=True)
+            som = pg.locator('#sombrero .ffm-manip')
+            som.screenshot(path=f'{out}/s_{name}_apertura.png')
             if name == 'desk':
-                pg.locator('#sombrero .ffm-manip').screenshot(path=f'{out}/s_A.png')
                 pg.locator('#angoscia .ffm-manip').screenshot(path=f'{out}/a_A.png')
-                pg.get_by_role('button', name='Bacini discreti').click()
-                pg.wait_for_timeout(1800)
-                pg.locator('#sombrero .ffm-manip').screenshot(path=f'{out}/s_A_disc.png')
+                for label, wait, tag in [('Veglia attenta', 5000, 'veglia'), ('Attenzione diffusa', 9000, 'diffusa'),
+                                         ('Addormentamento', 7000, 'addorm_a'), (None, 5500, 'addorm_b'),
+                                         ('Risveglio', 4500, 'risveglio'), ('Sonno', 3000, 'sonno'),
+                                         ('Spostamento radiale', 1500, 'radiale_a'), (None, 2500, 'radiale_b')]:
+                    if label:
+                        pg.locator('#sombrero').get_by_role('button', name=label, exact=True).click()
+                    pg.wait_for_timeout(wait)
+                    som.screenshot(path=f'{out}/s_{tag}.png')
                 pg.get_by_role('button', name='Segnale d’angoscia').click()
                 pg.wait_for_timeout(1600)
                 pg.locator('#angoscia .ffm-manip').screenshot(path=f'{out}/a_A_sig.png')
@@ -40,7 +46,11 @@ try:
                     pg.locator('#angoscia .ffm-graphics').screenshot(path=f'{out}/a_{v}.png')
                 pg.locator('.ffm-lang button', has_text='EN').click()
                 pg.wait_for_timeout(700)
-                pg.locator('#angoscia .ffm-manip').screenshot(path=f'{out}/a_C_en.png')
+                som.screenshot(path=f'{out}/s_C_en.png')
+            else:
+                pg.locator('#sombrero').get_by_role('button', name='Attenzione diffusa', exact=True).click()
+                pg.wait_for_timeout(6000)
+                pg.locator('#sombrero').screenshot(path=f'{out}/s_phone_diffusa.png')
             print(name, 'messaggi:', logs or 'nessuno')
             ctx.close()
         b.close()
