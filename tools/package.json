@@ -1,0 +1,10 @@
+{
+  "name": "ffm-tools",
+  "private": true,
+  "type": "module",
+  "description": "Strumenti di costruzione delle figure dinamiche di FFM (equazioni, verifiche, fotogrammi)",
+  "dependencies": {
+    "mathjax": "4.1.3",
+    "@mathjax/mathjax-stix2-font": "4.1.3"
+  }
+}

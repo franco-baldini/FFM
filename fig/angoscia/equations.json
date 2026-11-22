@@ -1,0 +1,11 @@
+{
+  "eom": "\\ddot{\\tau} = -\\omega_{0}^{2}\\,\\tau - \\class{p-g}{\\gamma}\\,\\dot{\\tau} + Q(t)",
+  "Qrect": "Q(t) = \\dfrac{\\class{p-q}{q}}{\\class{p-T}{T}}\\quad \\bigl(t_{0} \\le t \\le t_{0} + \\class{p-T}{T}\\bigr)",
+  "Qramp": "Q(t) = \\dfrac{2\\class{p-q}{q}}{\\class{p-T}{T}^{2}}\\,(t - t_{0})\\quad \\bigl(t_{0} \\le t \\le t_{0} + \\class{p-T}{T}\\bigr)",
+  "Qego": "Q(t) = Q_{0} + \\class{p-q}{q}\\,\\delta(t - t_{1})",
+  "lim_it": "\\dot{\\tau}_{\\lim} = \\dfrac{Q}{\\class{p-g}{\\gamma}}\\qquad \\dot{\\tau} > \\class{p-th}{\\dot{\\tau}_{A}}\\;\\Longrightarrow\\;\\text{angoscia}",
+  "lim_en": "\\dot{\\tau}_{\\lim} = \\dfrac{Q}{\\class{p-g}{\\gamma}}\\qquad \\dot{\\tau} > \\class{p-th}{\\dot{\\tau}_{A}}\\;\\Longrightarrow\\;\\text{anxiety}",
+  "ro_peak": "\\max\\dot{\\tau} =",
+  "ro_lim": "\\dot{\\tau}_{\\lim} =",
+  "ro_aff": "\\class{p-g}{\\gamma}\\,\\class{p-th}{\\dot{\\tau}_{A}} ="
+}
