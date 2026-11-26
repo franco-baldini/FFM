@@ -23,15 +23,27 @@ export function fmtSig(v, sig = 3) {
   return I18N.lang === 'it' ? s.replace('.', ',') : s;
 }
 
-// Cursori a scala logaritmica (scale: 'log'): la posizione sul binario va da 0 a 1.
-// zeroAtMin: all'estremo sinistro il valore è zero esatto; sig: cifre a cui il valore è arrotondato.
-const isLog = p => p.scale === 'log';
-const pos01 = (p, v) => (isLog(p)
-  ? (v <= p.min ? 0 : Math.min(1, Math.log(v / p.min) / Math.log(p.max / p.min)))
-  : (v - p.min) / (p.max - p.min));
-const val01 = (p, x) => (isLog(p)
-  ? (x <= 0 && p.zeroAtMin ? 0 : +(p.min * (p.max / p.min) ** Math.min(1, Math.max(0, x))).toPrecision(p.sig ?? 3))
-  : p.min + x * (p.max - p.min));
+// Cursori a scala non lineare: la posizione sul binario va da 0 a 1.
+//   scale: 'log' – logaritmica; zeroAtMin: all'estremo sinistro il valore è zero esatto;
+//   scale: 'inv' – lineare nel reciproco del valore; ai due estremi il valore è quello esatto di min e di max.
+// sig: cifre a cui il valore è arrotondato.
+const isInv = p => p.scale === 'inv';
+const isLog = p => p.scale === 'log' || isInv(p);
+const pos01 = (p, v) => (isInv(p)
+  ? (v <= p.min ? 0 : Math.min(1, (1 / p.min - 1 / v) / (1 / p.min - 1 / p.max)))
+  : isLog(p)
+    ? (v <= p.min ? 0 : Math.min(1, Math.log(v / p.min) / Math.log(p.max / p.min)))
+    : (v - p.min) / (p.max - p.min));
+const val01 = (p, x) => {
+  if (isInv(p)) {
+    if (x <= 0) return p.min;
+    if (x >= 1) return p.max;
+    return Math.min(p.max, Math.max(p.min, +(1 / (1 / p.min - x * (1 / p.min - 1 / p.max))).toPrecision(p.sig ?? 3)));
+  }
+  return isLog(p)
+    ? (x <= 0 && p.zeroAtMin ? 0 : +(p.min * (p.max / p.min) ** Math.min(1, Math.max(0, x))).toPrecision(p.sig ?? 3))
+    : p.min + x * (p.max - p.min);
+};
 const show = (p, v) => (isLog(p) ? fmtSig(v, p.sig ?? 3) : fmt(v, p.digits ?? 2));
 
 export function initLang() {
@@ -554,9 +566,13 @@ export class Manipulate {
       const u = dur > 0 ? Math.min(1, Math.max(0, (now - t0) / dur)) : 1;
       const e = ease(u);
       for (const k in to) {
-        // le grandezze a scala logaritmica passano da un valore all'altro per rapporti, non per differenze
-        const geo = this.P[k] && isLog(this.P[k]) && from[k] > 0 && to[k] > 0;
-        this.vals[k] = u >= 1 ? to[k] : geo ? from[k] * (to[k] / from[k]) ** e : from[k] + (to[k] - from[k]) * e;
+        // le grandezze a scala logaritmica passano da un valore all'altro per rapporti, non per differenze;
+        // quelle a scala reciproca lungo il reciproco: sul binario il cursore si muove in tutti i casi con lo stesso passo
+        const pos = from[k] > 0 && to[k] > 0 ? this.P[k]?.scale : null;
+        this.vals[k] = u >= 1 ? to[k]
+          : pos === 'log' ? from[k] * (to[k] / from[k]) ** e
+          : pos === 'inv' ? 1 / (1 / from[k] + (1 / to[k] - 1 / from[k]) * e)
+          : from[k] + (to[k] - from[k]) * e;
       }
       if (u >= 1) {
         this.tw = null;

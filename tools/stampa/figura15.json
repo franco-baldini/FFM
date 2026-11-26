@@ -1,0 +1,199 @@
+{
+ "fonte": "immagine della Figura 15 nel manoscritto (v112), 2592 × 1599 pixel",
+ "dimensioni": [
+  2592,
+  1599
+ ],
+ "sinistro": {
+  "centro": [
+   658.7,
+   862.9
+  ],
+  "raggio": 280.3,
+  "bordo": 0.0233,
+  "pieno": [
+   236,
+   231,
+   245
+  ]
+ },
+ "destro": {
+  "centro": [
+   1678.5,
+   862.8
+  ],
+  "raggio": 280.5,
+  "pieno": [
+   253,
+   254,
+   253
+  ]
+ },
+ "punto_centrale": 0.0575,
+ "frecce_es": [
+  [
+   0.0,
+   0.0892,
+   0.6902
+  ],
+  [
+   22.5,
+   0.0892,
+   0.6902
+  ],
+  [
+   45.0,
+   0.0892,
+   0.6902
+  ],
+  [
+   67.5,
+   0.0874,
+   0.6885
+  ],
+  [
+   90.0,
+   0.0874,
+   0.6885
+  ],
+  [
+   112.5,
+   0.0874,
+   0.6885
+  ],
+  [
+   135.0,
+   0.0892,
+   0.6867
+  ],
+  [
+   157.5,
+   0.0874,
+   0.6902
+  ],
+  [
+   180.0,
+   0.0874,
+   0.6885
+  ],
+  [
+   202.5,
+   0.091,
+   0.6902
+  ],
+  [
+   225.0,
+   0.0892,
+   0.6885
+  ],
+  [
+   247.5,
+   0.0874,
+   0.6885
+  ],
+  [
+   270.0,
+   0.0892,
+   0.6902
+  ],
+  [
+   292.5,
+   0.0874,
+   0.6885
+  ],
+  [
+   315.0,
+   0.0892,
+   0.6885
+  ],
+  [
+   337.5,
+   0.0892,
+   0.6902
+  ]
+ ],
+ "foro": {
+  "capo_inferiore": -15.1,
+  "arco_visibile_da": 23.1,
+  "semiapertura": 15.1,
+  "nota": "il capo superiore è coperto dal riquadro di «foro»"
+ },
+ "freccia_rossa": {
+  "da": 1.004,
+  "a": 1.938,
+  "asta": 0.0321
+ },
+ "stella": {
+  "distanza": 2.18,
+  "fuori_asse": -0.019,
+  "larghezza": 0.178
+ },
+ "freccette": [
+  {
+   "centro": [
+    -0.294,
+    -0.027
+   ],
+   "lunghezza": 0.254,
+   "direzione": -167.4
+  },
+  {
+   "centro": [
+    -0.29,
+    0.065
+   ],
+   "lunghezza": 0.161,
+   "direzione": -3.5
+  },
+  {
+   "centro": [
+    -0.085,
+    -0.586
+   ],
+   "lunghezza": 0.16,
+   "direzione": 34.5
+  },
+  {
+   "centro": [
+    0.013,
+    0.293
+   ],
+   "lunghezza": 0.162,
+   "direzione": -21.3
+  },
+  {
+   "centro": [
+    0.089,
+    -0.568
+   ],
+   "lunghezza": 0.16,
+   "direzione": 39.9
+  },
+  {
+   "centro": [
+    0.136,
+    0.323
+   ],
+   "lunghezza": 0.163,
+   "direzione": -27.3
+  },
+  {
+   "centro": [
+    0.352,
+    0.378
+   ],
+   "lunghezza": 0.159,
+   "direzione": -42.1
+  },
+  {
+   "centro": [
+    0.367,
+    -0.038
+   ],
+   "lunghezza": 0.161,
+   "direzione": 5.3
+  }
+ ],
+ "freccette_lunghezza": 0.161,
+ "freccette_distanza": 0.411
+}

@@ -1,0 +1,7 @@
+{
+ "field": "\\mathbf{F}(x) \\;=\\; -\\nabla_{g}\\,\\tau(x)",
+ "const": "Q(x) \\;\\propto\\; 1\\,/\\,(\\tau(x) + \\varepsilon)",
+ "norm": "\\|\\mathbf{F}(x)\\|_{g} \\;=\\; Q(x)\\cdot\\|\\nabla_{0}\\tau(x)\\|_{0}",
+ "ro_obj": "\\tau(x_{\\mathrm{obj}}) = \\dfrac{1}{\\class{p-q}{Q(x_{\\mathrm{obj}})}} - \\varepsilon =",
+ "ro_mod": "\\|\\mathbf{F}(x_{0})\\|_{g} = Q(x_{0})\\cdot\\|\\nabla_{0}\\tau(x_{0})\\|_{0} ="
+}

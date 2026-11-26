@@ -122,4 +122,30 @@ const cd = k => { const d = C.describe(k); return { key: k, Nx: d.Nx, Ny: d.Ny, 
 out.condensazione = { pos: C.POS, fused: C.FUSED, book: C.BOOK, context: C.CONTEXT, drawn: C.DRAWN, scenes: C.SCENES, optional: OPT, family: fam,
   cases: { libro: cd(C.BOOK), disegno_originale: cd(C.DRAWN), nuova: cd(C.STATES.nuova), insieme: cd(C.STATES.insieme), isolate: cd(C.STATES.isolate),
     riacquistata: cd(C.add(C.STATES.nuova, 'y', 'e')), minimo: cd(C.keyOf([...C.scene('xab'), ...C.scene('yab')])), minimo_piu_uno: cd(C.keyOf([...C.scene('xab'), ...C.scene('yab'), 'ex'])) } };
+// --- Figura 15, dalla pressione al vettore: la tensione, il campo e le sedici frecce negli stati notevoli, lungo il
+// cursore dell'investimento e al variare della direzione dell'oggetto
+const PV = await import('../fig/pressione-vettore/model.js');
+const PTS = [[0, 0], [0.39, 0], [-0.39, 0], [0, 0.39], [0.3, -0.5], [-0.7, 0.2], [1, 0], [1.6, 0.4], [2.18, 0], [2.5, -0.3], [-1.5, 1.2], [0.05, 0.02], [1.54, 1.54], [-0.2, -0.33]];
+const pvLines = P => Array.from({ length: PV.ARROWS }, (_, k) => {
+  const s = PV.streamlet(P, k);
+  let L = 0;
+  for (let i = 1; i < s.length; i++) L += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
+  return { tail: s[0], tip: s[s.length - 1], len: L, n: s.length, taus: s.map(q => PV.tau(P, q[0], q[1])) };
+});
+const pv = P => {
+  const d = PV.describe(P), fl = PV.flow(P, 0, 0, 2.6);
+  return { P, object: d.object, found: d.found, vector: d.vector, strength: d.strength, opening: d.opening, tauObj: d.tauObj, qObj: d.qObj, arrowLength: PV.arrowLength(P),
+    samples: PTS.map(([x, y]) => { const f = PV.field(P, x, y); return { tau: PV.tau(P, x, y), grad: PV.grad(P, x, y), Q: f.q, n0: f.n0, norm: f.norm, comp: f.comp, dir: f.dir }; }),
+    lines: pvLines(P), flowEnd: fl[fl.length - 1] };
+};
+const invQ = Array.from({ length: 41 }, (_, i) => 1 / (1 / PV.Q_MIN + (1 / PV.Q_MAX - 1 / PV.Q_MIN) * i / 40));
+out.pressione = { eps: PV.EPS, need: PV.NEED, well: PV.WELL, d_obj: PV.D_OBJ, arrows: PV.ARROWS, r0: PV.R0, len: PV.LEN, anchor: PV.ANCHOR, len_flow: PV.LEN_FLOW, hole: PV.HOLE, red: PV.RED,
+  q_min: PV.Q_MIN, q_max: PV.Q_MAX, book: PV.BOOK, points: PTS,
+  cases: { es: pv(PV.ES), libro: pv(PV.BOOK), ruotato: pv({ q: PV.BOOK.q, th: 135 }), profondo: pv({ q: PV.Q_MAX, th: 0 }), poco: pv({ q: 1.3, th: 0 }), medio: pv({ q: 2.2, th: -60 }),
+    es_ruotato: pv({ q: PV.Q_MIN, th: 77 }), primo_passo: pv({ q: 1.11, th: 22.5 }), sotto_il_minimo: pv({ q: 0.5, th: 0 }), sopra_il_massimo: pv({ q: 400, th: 0 }) },
+  sweep: invQ.map(q => { const d = PV.describe({ q, th: 0 }); return [q, d.object.depth, d.vector.norm, d.strength, d.opening, d.vector.tau, d.vector.angle, PV.arrowLength({ q, th: 0 })]; }),
+  turn: [-180, -157.5, -112.5, -90, -45, -22.5, 0, 22.5, 45, 67.5, 90, 135, 180, 13, -71.3, 101.9].map(th => {
+    const P = { q: PV.BOOK.q, th }, d = PV.describe(P);
+    return { th, norm: d.vector.norm, angle: d.vector.angle, depth: d.object.depth, tauObj: d.tauObj, tips: pvLines(P).map(l => l.tip), tails: pvLines(P).map(l => l.tail) };
+  }) };
 console.log(JSON.stringify(out, null, 1));

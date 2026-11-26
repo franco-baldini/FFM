@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dalla pressione al vettore · FFM</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../assets/ffm.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<div class="ffm-site">
+  <div class="ffm-top"><span data-i18n="book"></span><span class="ffm-lang-host"></span></div>
+  <article id="fig"></article>
+  <footer class="ffm-foot" data-i18n="foot"></footer>
+</div>
+<script type="module">
+import { bootPage } from '../../assets/site.js';
+import { mount } from './figure.js';
+bootPage({ figures: [[document.getElementById('fig'), mount]], pilot: false });
+</script>
+</body>
+</html>
