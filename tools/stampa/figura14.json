@@ -1,0 +1,19 @@
+{
+ "fonte": "manoscritto v111, word/media/image17.png (Figura 14, ridisegnata con il contesto co-percepito)",
+ "dimensioni": [3432, 1540],
+ "pannelli": [[548.6, 784.85], [1715.5, 784.85], [2882.4, 784.85]],
+ "vicini": {"a": [-289.0, -240.85], "b": [-289.0, 240.85], "c": [289.0, -240.85], "d": [289.0, 240.85]},
+ "x_y": [[[449.2, 784.9], [647.8, 784.8]], [[1616.1, 784.9], [1814.6, 784.8]], [[2856.5, 784.9], [2908.0, 784.8]]],
+ "raggio_nodo": 52.5,
+ "archi_originale": ["xa", "xb", "xc", "xd", "ya", "yb", "yc", "yd"],
+ "archi_contesto": ["ab", "ac", "ad", "bc", "bd", "cd"],
+ "scritte": {
+  "titolo": "La condensazione: due tracce con lo stesso vicinato non vuoto sono strutturalmente indistinguibili",
+  "pannello1": ["N(x) = N(y) = {a, b, c, d}", "due tracce distinte con lo stesso vicinato"],
+  "freccia1": "inseparabilità in R0",
+  "pannello2": ["Nessun aperto separa x da y", "U ∋ x", "x ∈ U ⟹ N(x) ⊆ U;  a ∈ U, a ∼ y ⟹ y ∈ U"],
+  "freccia2": "lavoro del sogno",
+  "pannello3": ["Condensazione: una sola figura manifesta", "distinte e inseparabili in R0 – fuse soltanto nel contenuto manifesto"],
+  "legenda": "contiguità fra i vicini: le due scene, {x, a, b, c, d} e {y, a, b, c, d}, condividono tutti gli altri membri"
+ }
+}

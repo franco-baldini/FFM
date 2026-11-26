@@ -109,4 +109,17 @@ const gr = k => {
 };
 out.grafo = { nodes: T.NODES, book: T.BOOK, cases: { libro: gr(T.BOOK), senza_archi: gr(''), primo_arco: gr(T.STATES.primo), due_componenti: gr(T.STATES.due), catena_triangolo: gr(T.STATES.catena),
   tolto_ab: gr(T.toggle(T.BOOK, 'a', 'b')), aggiunto_gh: gr(T.toggle(T.BOOK, 'g', 'h')) } };
+// --- Figura 14, condensazione: la coppia (x, y) e il quoziente su tutti i grafi che si ottengono aggiungendo
+// co-percezioni a partire dalle tracce isolate (il contesto a, b, c, d resta contiguo): 15 archi facoltativi, 32768 grafi
+const C = await import('../fig/condensazione/model.js');
+const OPT = [...'abcd'].flatMap(q => ['x' + q, 'y' + q]).concat(['xy'], [...'xyabcd'].map(q => q + 'e')).map(e => [...e].sort().join(''));
+const fam = [];
+for (let m = 0; m < (1 << OPT.length); m++) {
+  const k = C.keyOf([...C.parse(C.CONTEXT), ...OPT.filter((e, i) => (m >> i) & 1)]), d = C.describe(k);
+  fam.push([d.cond ? 1 : 0, d.why, d.sep ? 1 : 0, d.contig ? 1 : 0, d.cls.map(c => c.join('')).join(' '), d.Ux.join(''), d.Uy.join('')].join('|'));
+}
+const cd = k => { const d = C.describe(k); return { key: k, Nx: d.Nx, Ny: d.Ny, contig: d.contig, same: d.same, empty: d.empty, cond: d.cond, why: d.why, sep: d.sep, classes: d.cls.map(c => c.join('')), common: d.common, Ux: d.Ux, Uy: d.Uy, whole: d.whole }; };
+out.condensazione = { pos: C.POS, fused: C.FUSED, book: C.BOOK, context: C.CONTEXT, drawn: C.DRAWN, scenes: C.SCENES, optional: OPT, family: fam,
+  cases: { libro: cd(C.BOOK), disegno_originale: cd(C.DRAWN), nuova: cd(C.STATES.nuova), insieme: cd(C.STATES.insieme), isolate: cd(C.STATES.isolate),
+    riacquistata: cd(C.add(C.STATES.nuova, 'y', 'e')), minimo: cd(C.keyOf([...C.scene('xab'), ...C.scene('yab')])), minimo_piu_uno: cd(C.keyOf([...C.scene('xab'), ...C.scene('yab'), 'ex'])) } };
 console.log(JSON.stringify(out, null, 1));
