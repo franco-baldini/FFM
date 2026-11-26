@@ -7,7 +7,7 @@ Tre confronti:
      numerica della (3) con un metodo di Runge-Kutta adattativo, mentre la figura usa la soluzione in forma chiusa);
   2. i numeri che il libro dà nelle note al §4.3 (cadute durante la salita, parte convessa dell'inviluppo,
      sovraelongazione, tensione sotto lo zero);
-  3. le curve misurate sulle figure a stampa (tools/stampa/figura4.json e figura5.json).
+  3. la Figura 4 misurata sulla stampa (tools/stampa/figura4.json) e la Figura 5 disegnata da tools/stampa/figura5.py.
 """
 import json, os, sys
 import numpy as np
@@ -238,32 +238,24 @@ if s4:
 else:
     print('   (tools/stampa/figura4.json assente: confronto saltato)')
 
-s5 = load(5)
-if s5:
-    px = s5['pixel']
-    pt = np.array(s5['tau'])
-    tB = book['tB']
-    m = (pt[:, 0] > 0.3) & (pt[:, 0] < tB - 0.5)
-    d = np.interp(pt[m, 0], D['curve']['t'], D['curve']['tau']) - pt[m, 1]
-    check(f'Figura 5, tensione: scarto quadratico medio {np.sqrt(np.mean(d ** 2)) / px:.2f} pixel, massimo {np.abs(d).max() / px:.2f} (un pixel = {px} unità)', np.sqrt(np.mean(d ** 2)) < 1.0 * px)
-    g = np.array(s5['gobbe'])
-    d = np.interp(g[:, 0], D['curve']['t'], D['curve']['p']) - g[:, 1]
-    check(f'Figura 5, pulsi del Vorlust: scarto quadratico medio {np.sqrt(np.mean(d ** 2)) / px:.2f} pixel, massimo {np.abs(d).max() / px:.2f}', np.sqrt(np.mean(d ** 2)) < 1.5 * px)
-    # nella figura a stampa la Befriedigung è a t = 200; nella figura dinamica dove la tensione tocca il 95% dell'asintoto
-    tau200 = float(r['sol'](200.0)[0]) if tB >= 200 else None
-    print(f'        Befriedigung: a stampa a t = 200, nella figura dinamica a t = {tB:.2f} (95% dell\'asintoto), {abs(200 - tB) / 300 * 100:.2f}% dell\'asse')
-    check('Figura 5, istante della Befriedigung entro mezza unità di tempo da quello a stampa', abs(tB - 200) < 0.5)
-    # crollo ed Endlust si confrontano a partire dal proprio istante d'inizio (200 a stampa)
-    pc = np.array(s5['crollo'])
-    d = (200 + book['dur'] * (1 - pc[:, 1] / book['tauB'])) - pc[:, 0]
-    check(f'Figura 5, crollo: scarto orizzontale medio {d.mean() / PXT:+.2f} pixel, massimo {np.abs(d).max() / PXT:.2f}', abs(d.mean()) < 1.0 * PXT and np.abs(d).max() < 3.0 * PXT)
-    pe = np.array(s5['endlust'])
-    d = np.interp(pe[:, 0] - 200 + tB, D['curve']['t'], D['curve']['p']) - pe[:, 1]
-    check(f'Figura 5, Endlust: scarto quadratico medio {np.sqrt(np.mean(d ** 2)) / px:.2f} pixel', np.sqrt(np.mean(d ** 2)) < 2.0 * px)
-    n_print = 13
-    check(f"Figura 5: {book['falls']} cadute, di cui la prima impercettibile (a stampa se ne vedono {n_print})", book['falls'] == n_print + 1 and D['pulses'][0][1] < 0.01)
-else:
-    print('   (tools/stampa/figura5.json assente: confronto saltato)')
+# La Figura 5 a stampa è disegnata da tools/stampa/figura5.py: stessi parametri, stesse regole, stesse curve della figura dinamica
+sys.path.insert(0, os.path.join(HERE, 'stampa'))
+import figura5 as F5
+c5 = F5.course(F5.BOOK)
+check('Figura 5: il disegno a stampa e la figura dinamica partono dagli stessi parametri',
+      all(close(F5.BOOK[k], D['book'][k], 1e-12) for k in F5.BOOK) and F5.K3 == K3 and F5.K4 == K4 and F5.COLLAPSE == D['collapse'] and F5.YTOP == D['ytop'] and F5.F_END == book['f'],
+      f"stampa {F5.BOOK} k3 {F5.K3}; figura {D['book']} k3 {K3}")
+check(f"Figura 5, Befriedigung: a stampa a t = {c5['tB']:.3f}, nella figura a t = {book['tB']:.3f}; asse fino a {c5['xmax']:.2f}",
+      close(c5['tB'], book['tB'], 1e-7) and close(c5['xmax'], book['xmax'], 1e-7) and close(c5['tauB'], book['tauB'], 1e-8) and close(c5['tauMax'], book['tauMax'], 1e-6))
+first5 = c5['falls'][0][0] if c5['falls'] else None
+check(f"Figura 5: {len(c5['falls'])} cadute a stampa, la prima a t = {first5:.2f}; Vorlust fino a {max(q[2] for q in c5['falls']):.4f}; Endlust {c5['endlust']:.3f}",
+      len(c5['falls']) == book['falls'] and abs(first5 - book['firstFall']) < 0.02 and close(max(q[2] for q in c5['falls']), book['vorMax'], 2e-4) and close(c5['endlust'], book['endlust'], 1e-8),
+      f"figura: {book['falls']} cadute, la prima a t = {book['firstFall']:.2f}; {book['vorMax']:.4f}; {book['endlust']:.3f}")
+tt5 = np.array(D['curve']['t']); m5 = tt5 <= c5['tB'] - 1e-6
+d_tau = np.abs(np.interp(tt5[m5], c5['t'], c5['tau']) - np.array(D['curve']['tau'])[m5]).max()
+d_p = np.abs(np.interp(tt5[m5], c5['t'], c5['p']) - np.array(D['curve']['p'])[m5]).max()
+check(f'Figura 5: le curve disegnate a stampa coincidono con quelle della figura (scarto massimo {d_tau:.1e} nella tensione, {d_p:.1e} nel piacere)', d_tau < 2e-5 and d_p < 2e-5)
+check('Figura 5: nel disegno l\'ampiezza del forzamento è pari all\'eccitazione somatica, e la tensione non scende sotto lo zero', D['book']['a'] == D['book']['Q'] and book['tauMin'] > -1e-9)
 
 print()
 print('TUTTO IN ORDINE' if not bad else f'DA RIVEDERE: {len(bad)} controlli falliti')

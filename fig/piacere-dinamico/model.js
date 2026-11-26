@@ -3,10 +3,12 @@
 // La (3) è lineare, e qui è risolta in forma chiusa; il controllo in Python la integra numericamente.
 // La Befriedigung non viene dalla (3): è imposta dall'esterno, all'incontro con l'oggetto.
 
-// Parametri del disegno del libro, letti dalla figura (il libro li dichiara illustrativi):
-// il forzamento ha periodo 13,7, cioè ω_F = 2π/13,7 ≈ 0,4586
-export const BOOK = { w0: 0.05, g: 0.2, Q: 0.065, a: 0.145, wF: 2 * Math.PI / 13.7 };
-export const K3 = 0.64, K4 = 0.145;      // coefficienti della (2) nel disegno
+// Parametri del disegno del libro (il libro li dichiara illustrativi). Il forzamento ha periodo 13,7,
+// cioè ω_F = 2π/13,7 ≈ 0,4586, e ampiezza pari all'eccitazione somatica (α = Q_fonte): è la condizione
+// delle note al §4.3 perché la tensione non scenda sotto lo zero. La figura a stampa è disegnata
+// con gli stessi numeri da tools/stampa/figura5.py.
+export const BOOK = { w0: 0.05, g: 0.2, Q: 0.065, a: 0.065, wF: 2 * Math.PI / 13.7 };
+export const K3 = 0.76, K4 = 0.145;      // coefficienti della (2) nel disegno, gli stessi della Figura 4
 export const COLLAPSE = 0.6;             // durata del crollo in unità di 1/ω0: 12 unità di tempo nel disegno
 export const YTOP = 1.0305;              // cima dell'asse rispetto al massimo della tensione: 25,5 nel disegno
 

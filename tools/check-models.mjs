@@ -75,7 +75,7 @@ out.dinamico = {
   cases: {
     disegno: dyn(D.BOOK), disegno_90: dyn(D.BOOK, 0.9), disegno_99: dyn(D.BOOK, 0.99),
     viscosita_piccola: dyn({ ...D.BOOK, g: 0.02 }), troppo_viscoso: dyn({ ...D.BOOK, g: 2.3 }), senza_forzamento: dyn({ ...D.BOOK, a: 0 }),
-    esempio: dyn(ex(3)), critico: dyn({ ...D.BOOK, g: 0.1 }), alpha_pari_a_Q: dyn({ ...D.BOOK, a: 0.065 }),
+    esempio: dyn(ex(3)), critico: dyn({ ...D.BOOK, g: 0.1 }), disegno_vecchio: dyn({ ...D.BOOK, a: 0.145 }),
     sottosmorzato_forte: dyn({ w0: 0.3, g: 0.05, Q: 0.5, a: 1.5, wF: 1.1 }), estremo: dyn({ w0: 0.02, g: 10, Q: 0.065, a: 0.145, wF: 5 })
   },
   nota255: Object.fromEntries([0.95, 0.9, 0.99].map(f => [f, [0.5, 3, 10].map(g => D.course(ex(g), f).falls.length)])),

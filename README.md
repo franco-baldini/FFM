@@ -11,7 +11,7 @@ Ogni figura calcola dal vivo le equazioni del libro con i parametri del libro; a
 - `vendor/three/` — Three.js r187 (licenza MIT).
 - `fig/<nome>/` — una figura: `index.html` (pagina autonoma), `figure.js` (pannello e disegno), `model.js` (le equazioni del libro), `equations.json` e il generato `equations.js` (formule composte in SVG). Le figure fatte finora: `piacere-cinematico` (Figura 4), `piacere-dinamico` (Figura 5), `angoscia` (Figura 7), `sombrero` (Figura 23).
 - `fig/comune/` — i moduli condivisi da più figure; `quadro-piacere.js` è il quadro comune alle due figure del piacere: tensione e piacere in un solo riquadro come a stampa, legenda, scritte, lettura al puntatore, riproduzione nel tempo.
-- `tools/` — `render-eq.mjs` (compone le formule con MathJax 4 in STIX Two), `check-models.mjs` e `verify_models.py` (verifica dei modelli contro un calcolo indipendente e i numeri del libro), `verify_book_goldstone.py` (rifà da capo i conti del libro sul campionamento della coscienza: §13.3.2, §13.3.3, §22, note 882 e 883), `verify_piacere.py` (le due figure del piacere contro un calcolo rifatto da capo, contro i numeri delle note al §4.3 e contro le curve misurate sulle figure a stampa, che stanno in `stampa/`), `shot.py` (fotogrammi di controllo in Chrome senza schermo), `functest_sombrero.py` e `functest_piacere.py` (prove funzionali delle figure).
+- `tools/` — `render-eq.mjs` (compone le formule con MathJax 4 in STIX Two), `check-models.mjs` e `verify_models.py` (verifica dei modelli contro un calcolo indipendente e i numeri del libro), `verify_book_goldstone.py` (rifà da capo i conti del libro sul campionamento della coscienza: §13.3.2, §13.3.3, §22, note 882 e 883), `verify_piacere.py` (le due figure del piacere contro un calcolo rifatto da capo, contro i numeri delle note al §4.3 e contro le figure a stampa), `stampa/` (`figura4.json`: le curve misurate sulla Figura 4 del manoscritto; `figura5.py`: il disegno della Figura 5 del libro, fatto con gli stessi numeri della figura dinamica), `shot.py` (fotogrammi di controllo in Chrome senza schermo), `functest_sombrero.py` e `functest_piacere.py` (prove funzionali delle figure).
 
 ## Comandi
 
@@ -23,6 +23,7 @@ python3 tools/verify_book_goldstone.py
 python3 tools/shot.py . /tmp/shots
 python3 tools/functest_sombrero.py . /tmp/shots
 python3 tools/functest_piacere.py . /tmp/shots
+python3 tools/stampa/figura5.py /tmp/figura5.png      # la Figura 5 a stampa
 ```
 
 ## Indirizzi
