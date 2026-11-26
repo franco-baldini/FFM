@@ -1,0 +1,9 @@
+{
+  "metric": "ds^{2} = \\dfrac{1}{Q(x)^{2}}\\; ds_{0}^{2}",
+  "flat": "ds_{0}^{2} = dx_{1}^{2} + dx_{2}^{2}",
+  "scale": "Q \\;\\rightarrow\\; \\class{p-lam}{\\lambda}\\,Q \\qquad ds \\;\\rightarrow\\; \\dfrac{ds}{\\class{p-lam}{\\lambda}}",
+  "ro_flat": "\\int ds_{0} =",
+  "ro_conf": "\\int ds = \\int \\dfrac{ds_{0}}{Q} =",
+  "ro_ratio": "\\dfrac{\\int ds}{\\int ds_{0}} =",
+  "ro_loc": "\\dfrac{ds}{ds_{0}} = \\dfrac{1}{Q}"
+}

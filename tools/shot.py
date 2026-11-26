@@ -26,7 +26,7 @@ try:
             pg.screenshot(path=f'{out}/{name}_full.png', full_page=True)
             som = pg.locator('#sombrero .ffm-manip')
             som.screenshot(path=f'{out}/s_{name}_apertura.png')
-            for slug, tag in (('piacere-cinematico', 'k'), ('piacere-dinamico', 'd')):
+            for slug, tag in (('piacere-cinematico', 'k'), ('piacere-dinamico', 'd'), ('metrica-conforme', 'm')):
                 pg.locator(f'#{slug} .ffm-manip').screenshot(path=f'{out}/{tag}_{name}_apertura.png')
             if name == 'desk':
                 pg.locator('#angoscia .ffm-manip').screenshot(path=f'{out}/a_A.png')
@@ -48,6 +48,7 @@ try:
                     pg.locator('#angoscia .ffm-graphics').screenshot(path=f'{out}/a_{v}.png')
                     pg.locator('#piacere-cinematico .ffm-graphics').screenshot(path=f'{out}/k_{v}.png')
                     pg.locator('#piacere-dinamico .ffm-graphics').screenshot(path=f'{out}/d_{v}.png')
+                    pg.locator('#metrica-conforme .ffm-graphics').screenshot(path=f'{out}/m_{v}.png')
                 pg.locator('.ffm-lang button', has_text='EN').click()
                 pg.wait_for_timeout(700)
                 som.screenshot(path=f'{out}/s_C_en.png')

@@ -213,6 +213,75 @@ export class View3D {
     this.dirty = true;
   }
 
+  // superficie z = f(x, y) su un dominio rettangolare; reticolo di linee a x e a y costanti.
+  // fill: false disegna il solo reticolo (un piano di riferimento); opacity < 1 la rende trasparente.
+  gridSurface(id, s) {
+    const nx = s.nx || 96, ny = s.ny || 80, N = (nx + 1) * (ny + 1);
+    let o = this.objs[id];
+    if (!o || o.nx !== nx || o.ny !== ny) {
+      if (o) { this.scene.remove(o.grp); o.mesh.geometry.dispose(); o.lines.geometry.dispose(); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      const idx = [];
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const a = i * (ny + 1) + j, b = a + 1, c = a + ny + 1, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+      g.setIndex(idx);
+      const m = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, shininess: 24, specular: new THREE.Color(0.2, 0.2, 0.2), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const mesh = new THREE.Mesh(g, m);
+      const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x262626, transparent: true, opacity: 0.42 }));
+      const grp = new THREE.Group();
+      grp.add(mesh, lines);
+      this.scene.add(grp);
+      o = this.objs[id] = { grp, mesh, lines, nx, ny, zs: new Float32Array(N) };
+    }
+    const G = o.mesh.geometry, pos = G.attributes.position.array, nor = G.attributes.normal.array, col = G.attributes.color.array, zs = o.zs;
+    const [x0, x1] = s.x, [y0, y1] = s.y, dx = (x1 - x0) / nx, dy = (y1 - y0) / ny;
+    const [sx, sy, sz] = this.scale;
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+      const x = x0 + i * dx, y = y0 + j * dy, z = s.f(x, y), k = i * (ny + 1) + j, w = this.W(x, y, z);
+      zs[k] = z;
+      pos[3 * k] = w.x; pos[3 * k + 1] = w.y; pos[3 * k + 2] = w.z;
+      const c = s.colorBy ? s.colorBy(z, x, y) : s.color;
+      col[3 * k] = c[0]; col[3 * k + 1] = c[1]; col[3 * k + 2] = c[2];
+    }
+    // normali dalle differenze sulla griglia
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+      const k = i * (ny + 1) + j, ia = Math.max(0, i - 1), ib = Math.min(nx, i + 1), ja = Math.max(0, j - 1), jb = Math.min(ny, j + 1);
+      const fx = (zs[ib * (ny + 1) + j] - zs[ia * (ny + 1) + j]) / ((ib - ia) * dx), fy = (zs[i * (ny + 1) + jb] - zs[i * (ny + 1) + ja]) / ((jb - ja) * dy);
+      const nx_ = -fx * sz / sx, ny_ = -fy * sz / sy, L = Math.hypot(nx_, ny_, 1);
+      nor[3 * k] = nx_ / L; nor[3 * k + 1] = ny_ / L; nor[3 * k + 2] = 1 / L;
+    }
+    G.attributes.position.needsUpdate = true;
+    G.attributes.normal.needsUpdate = true;
+    G.attributes.color.needsUpdate = true;
+    G.computeBoundingSphere();
+    const opacity = s.opacity ?? 1, mat = o.mesh.material;
+    if (mat.transparent !== (opacity < 1)) { mat.transparent = opacity < 1; mat.depthWrite = opacity >= 1; mat.needsUpdate = true; }
+    mat.opacity = opacity;
+    o.mesh.visible = s.fill !== false;
+    const mX = s.meshX ?? 20, mY = s.meshY ?? 20, L = [];
+    const P = k => [pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]];
+    for (let q = 0; q <= mX; q++) {
+      const i = Math.round(q * nx / mX);
+      for (let j = 0; j < ny; j++) L.push(...P(i * (ny + 1) + j), ...P(i * (ny + 1) + j + 1));
+    }
+    for (let q = 0; q <= mY; q++) {
+      const j = Math.round(q * ny / mY);
+      for (let i = 0; i < nx; i++) L.push(...P(i * (ny + 1) + j), ...P((i + 1) * (ny + 1) + j));
+    }
+    o.lines.geometry.dispose();
+    o.lines.geometry = new THREE.BufferGeometry();
+    o.lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
+    o.lines.material.color.set(s.lineColor ?? 0x262626);
+    o.lines.material.opacity = s.lineOpacity ?? 0.42;
+    o.lines.visible = s.mesh !== false;
+    this.dirty = true;
+  }
+
   // mappa di livello a fasce sul fondo del riquadro, come la ContourPlot proiettata nelle Demonstrations
   floorMap(id, s) {
     const res = s.res || 360;
@@ -327,14 +396,14 @@ export class View3D {
     this.dirty = true;
   }
 
-  // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo)
-  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35 } = {}) {
+  // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo); flat: senza ombreggiatura
+  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35, flat = false } = {}) {
     const old = this.objs[id];
     if (old) { this.scene.remove(old); old.traverse(c => c.geometry?.dispose()); }
     const grp = new THREE.Group();
     const v = pts.map(p => { const w = this.W(...p); w.z += lift; return w; });
     if (v.length >= 2) {
-      const m = this.mat(color, glow);
+      const m = flat ? new THREE.MeshBasicMaterial({ color }) : this.mat(color, glow);     // flat: tinta piena, come una linea disegnata
       const total = plen(v);
       const body = head ? truncate(v, Math.max(0.0001, total - head * 0.9)) : v;
       if (body.length >= 2) {
@@ -384,7 +453,7 @@ export class View3D {
       return [dx / L, dy / L];
     };
     const axis = (key, edgePt, M, dir, label, n) => {
-      const R = rg[key], t = niceTicks(R[0], R[1], n);
+      const R = rg[key], t = niceTicks(Math.min(R[0], R[1]), Math.max(R[0], R[1]), n);     // l'intervallo può essere rovesciato
       const e0 = this.project(edgePt(-1)), e1 = this.project(edgePt(1));
       const showNums = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) > 17 * t.vals.length;
       ctx.strokeStyle = '#5a5a5a';
@@ -414,7 +483,7 @@ export class View3D {
     if (clear) ctx.clearRect(0, 0, this.w, this.h);
     this.drawAxes(ctx);
     for (const L of this.labels) {
-      if (L.show === false) continue;
+      if ((typeof L.show === 'function' ? L.show(this) : L.show) === false) continue;     // show: valore o funzione della vista
       const pp = typeof L.p === 'function' ? L.p(this) : L.p;
       const [x, y, z] = this.project(this.W(...pp));
       if (z > 1) continue;

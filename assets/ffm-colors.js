@@ -37,6 +37,8 @@ export const CMAPS = {
   mma: ramp([[0, '#5a1e4e'], [0.18, '#992e47'], [0.36, '#cd4e3d'], [0.55, '#e88a4e'], [0.76, '#f4be74'], [1, '#fbe8b2']]),
   // il gradiente arancio delle figure del libro (YlOrBr): dal bruno al giallo
   book: ramp([[0, '#8c2d04'], [0.2, '#cc4c02'], [0.4, '#ec7014'], [0.6, '#fe9929'], [0.8, '#fec44f'], [1, '#fff4b8']]),
+  // dal giallo pallido al rosso scuro (YlOrRd): l'investimento nelle figure del libro, chiaro dov'è basso e scuro dov'è alto
+  ylorrd: ramp([[0, '#ffffcc'], [0.125, '#ffeda0'], [0.25, '#fed976'], [0.375, '#feb24c'], [0.5, '#fd8d3c'], [0.625, '#fc4e2a'], [0.75, '#e31a1c'], [0.875, '#bd0026'], [1, '#800026']]),
   // TemperatureMap di Mathematica (approssimata)
   temp: ramp([[0, '#2c4bd6'], [0.25, '#6b9cf0'], [0.5, '#dce7ee'], [0.75, '#f6b26b'], [1, '#d8452f']])
 };

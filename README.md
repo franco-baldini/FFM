@@ -9,23 +9,24 @@ Ogni figura calcola dal vivo le equazioni del libro con i parametri del libro; a
 - `index.html` — la pagina d’ingresso (per ora la tavola di prova con le prime quattro figure, nell’ordine del libro).
 - `assets/` — il motore comune: `ffm.css` (stile), `ffm-ui.js` (pannello alla Manipulate), `ffm-3d.js` (vista 3D), `ffm-2d.js` (grafici 2D), `ffm-colors.js` (palette), `site.js` (testi comuni e avvio), `fonts/` (STIX Two Text e Arimo, licenza OFL).
 - `vendor/three/` — Three.js r187 (licenza MIT).
-- `fig/<nome>/` — una figura: `index.html` (pagina autonoma), `figure.js` (pannello e disegno), `model.js` (le equazioni del libro), `equations.json` e il generato `equations.js` (formule composte in SVG). Le figure fatte finora: `piacere-cinematico` (Figura 4), `piacere-dinamico` (Figura 5), `angoscia` (Figura 7), `sombrero` (Figura 23).
+- `fig/<nome>/` — una figura: `index.html` (pagina autonoma), `figure.js` (pannello e disegno), `model.js` (le equazioni del libro), `equations.json` e il generato `equations.js` (formule composte in SVG). Le figure fatte finora: `piacere-cinematico` (Figura 4), `piacere-dinamico` (Figura 5), `angoscia` (Figura 7), `metrica-conforme` (Figura 11), `sombrero` (Figura 23).
 - `fig/comune/` — i moduli condivisi da più figure; `quadro-piacere.js` è il quadro comune alle due figure del piacere: tensione e piacere in un solo riquadro come a stampa, legenda, scritte, lettura al puntatore, riproduzione nel tempo.
-- `tools/` — `render-eq.mjs` (compone le formule con MathJax 4 in STIX Two), `check-models.mjs` e `verify_models.py` (verifica dei modelli contro un calcolo indipendente e i numeri del libro), `verify_book_goldstone.py` (rifà da capo i conti del libro sul campionamento della coscienza: §13.3.2, §13.3.3, §22, note 882 e 883), `verify_piacere.py` (le due figure del piacere contro un calcolo rifatto da capo, contro i numeri delle note al §4.3 e contro le figure a stampa), `stampa/` (`figura4.json`: le curve misurate sulla Figura 4 del manoscritto; `figura5.py`: il disegno della Figura 5 del libro, fatto con gli stessi numeri della figura dinamica), `shot.py` (fotogrammi di controllo in Chrome senza schermo), `functest_sombrero.py` e `functest_piacere.py` (prove funzionali delle figure).
+- `tools/` — `render-eq.mjs` (compone le formule con MathJax 4 in STIX Two), `check-models.mjs` e `verify_models.py` (verifica dei modelli contro un calcolo indipendente e i numeri del libro), `verify_book_goldstone.py` (rifà da capo i conti del libro sul campionamento della coscienza: §13.3.2, §13.3.3, §22, note 882 e 883), `verify_piacere.py` (le due figure del piacere contro un calcolo rifatto da capo, contro i numeri delle note al §4.3 e contro le figure a stampa), `verify_metrica.py` (la metrica conforme contro un calcolo rifatto da capo, contro i numeri della Figura 11 e dei §5.3 e §14.2, e contro la figura a stampa), `stampa/` (`figura4.json`: le curve misurate sulla Figura 4 del manoscritto; `figura5.py`: il disegno della Figura 5 del libro, fatto con gli stessi numeri della figura dinamica; `figura11.json`: nodi, archi e percorso misurati sulla Figura 11), `shot.py` (fotogrammi di controllo in Chrome senza schermo), `functest_sombrero.py`, `functest_piacere.py` e `functest_metrica.py` (prove funzionali delle figure).
 
 ## Comandi
 
 ```
 cd tools && npm install && cd ..
-node tools/render-eq.mjs fig/sombrero fig/angoscia fig/piacere-cinematico fig/piacere-dinamico
-node tools/check-models.mjs > /tmp/js.json && python3 tools/verify_models.py /tmp/js.json && python3 tools/verify_piacere.py /tmp/js.json
+node tools/render-eq.mjs fig/sombrero fig/angoscia fig/piacere-cinematico fig/piacere-dinamico fig/metrica-conforme
+node tools/check-models.mjs > /tmp/js.json && python3 tools/verify_models.py /tmp/js.json && python3 tools/verify_piacere.py /tmp/js.json && python3 tools/verify_metrica.py /tmp/js.json
 python3 tools/verify_book_goldstone.py
 python3 tools/shot.py . /tmp/shots
 python3 tools/functest_sombrero.py . /tmp/shots
 python3 tools/functest_piacere.py . /tmp/shots
+python3 tools/functest_metrica.py . /tmp/shots
 python3 tools/stampa/figura5.py /tmp/figura5.png      # la Figura 5 a stampa
 ```
 
 ## Indirizzi
 
-Ogni figura ha un nome stabile (`fig/sombrero/`, `fig/angoscia/`, `fig/piacere-cinematico/`, `fig/piacere-dinamico/`), indipendente dal numero della figura nel libro, che cambia fra le edizioni: gli indirizzi finiscono nei QR della stampa e non devono cambiare.
+Ogni figura ha un nome stabile (`fig/sombrero/`, `fig/angoscia/`, `fig/piacere-cinematico/`, `fig/piacere-dinamico/`, `fig/metrica-conforme/`), indipendente dal numero della figura nel libro, che cambia fra le edizioni: gli indirizzi finiscono nei QR della stampa e non devono cambiare.

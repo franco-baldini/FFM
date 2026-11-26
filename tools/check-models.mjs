@@ -84,4 +84,19 @@ out.dinamico = {
   pulses: cB.falls.map(x => [x.tMax, x.pMax]),
   curve: { t: dT, tau: dT.map(t => cB.at(t).tau), p: dT.map(t => cB.at(t).p) }
 };
+// --- Figura 11, metrica conforme: i costi del percorso rosso negli stati notevoli e il campo in alcuni punti
+const G = await import('../fig/metrica-conforme/model.js');
+const met = (P, mode = 'zona') => {
+  const Q = G.field(P, mode), c = G.pathCost(Q), e = G.extremes(P, mode);
+  return { P, mode, flat: c.flat, conf: c.conf, ratio: c.ratio, lo: e.lo, hi: e.hi, samples: Object.values(G.NODES).map(([x, y]) => Q(x, y)).concat([Q(0, 0), Q(-3, 2.5), Q(3, -2.5)]) };
+};
+out.metrica = {
+  domain: G.DOMAIN, nodes: G.NODES, edges: G.EDGES, path: G.PATH, book: G.BOOK, gorge: G.GORGE, eps: G.EPS,
+  cases: {
+    piatto: met({ ...G.BOOK, qa: 1 }), libro: met(G.BOOK), raddoppiato: met({ ...G.BOOK, lam: 2 }), dimezzato: met({ ...G.BOOK, lam: 0.5 }),
+    gola: met({ ...G.BOOK, ...G.GORGE }, 'capi'), fuori: met({ ...G.BOOK, cx: 2.6, cy: 2.1 }),
+    capi_larghi: met({ ...G.BOOK, qa: 6, qb: 0.4, s: 0.8 }, 'capi'), zona_stretta: met({ ...G.BOOK, qa: 10, qb: 0.1, s: 0.1, cx: -0.94, cy: 0.4 }),
+    estremo: met({ lam: 4, qa: 10, qb: 0.1, s: 3, cx: 3, cy: 2.5 })
+  }
+};
 console.log(JSON.stringify(out, null, 1));
