@@ -40,7 +40,7 @@ presets = {
     'segnale': dict(src='ego', q=1.2, g=3),
     'preparato': dict(src='exc', prof='rect', q=5.4, T=0.9, g=13),
     'lattante': dict(src='exc', prof='ramp', q=5.4, T=12, g=0.8, thr=0.3),
-    'segnale_lattante': dict(src='ego', q=1.2, g=1),
+    'impulso_lattante': dict(src='ego', q=1.2, g=1),
 }
 worst = 0
 print('ANGOSCIA (soglia 0,5)          picco  [JS]     sopra soglia [JS]   tau max [JS]')

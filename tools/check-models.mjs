@@ -9,7 +9,7 @@ const presets = {
   segnale: { src: 'ego', q: 1.2, g: 3 },
   preparato: { src: 'exc', prof: 'rect', q: 5.4, T: 0.9, g: 13 },
   lattante: { src: 'exc', prof: 'ramp', q: 5.4, T: 12, g: 0.8, thr: 0.3 },
-  segnale_lattante: { src: 'ego', q: 1.2, g: 1 }
+  impulso_lattante: { src: 'ego', q: 1.2, g: 1 }     // un impulso con la viscosità del lattante: si prolunga, e per questo il lattante non produce il segnale
 };
 const out = { angoscia: {}, sombrero: {} };
 for (const [k, p] of Object.entries(presets)) {
