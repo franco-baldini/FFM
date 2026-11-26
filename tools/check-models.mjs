@@ -99,4 +99,14 @@ out.metrica = {
     estremo: met({ lam: 4, qa: 10, qb: 0.1, s: 3, cx: 3, cy: 2.5 })
   }
 };
+// --- Figura 13, grafo di contiguità: aperti, componenti, distanze e tracce condensabili negli stati notevoli
+const T = await import('../fig/grafo-contiguita/model.js');
+const gr = k => {
+  const Gk = T.graph(k), pairs = {};
+  for (const x of T.NAMES) for (const y of T.NAMES) if (x < y) pairs[x + y] = { contig: T.contiguous(Gk, x, y), sep: T.separable(Gk, x, y), d: Number.isFinite(T.distance(Gk, x, y)) ? T.distance(Gk, x, y) : null, twin: T.twins(Gk, x, y), mid: T.between(Gk, x, y) };
+  return { key: k, layers: Object.fromEntries(T.NAMES.map(n => [n, T.layers(Gk, n)])), closedN: Object.fromEntries(T.NAMES.map(n => [n, T.closedN(Gk, n)])),
+    components: T.components(Gk), twins: T.twinPairs(Gk), pairs };
+};
+out.grafo = { nodes: T.NODES, book: T.BOOK, cases: { libro: gr(T.BOOK), senza_archi: gr(''), primo_arco: gr(T.STATES.primo), due_componenti: gr(T.STATES.due), catena_triangolo: gr(T.STATES.catena),
+  tolto_ab: gr(T.toggle(T.BOOK, 'a', 'b')), aggiunto_gh: gr(T.toggle(T.BOOK, 'g', 'h')) } };
 console.log(JSON.stringify(out, null, 1));

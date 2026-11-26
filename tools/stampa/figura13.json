@@ -1,0 +1,70 @@
+{
+ "nota": "Misure sulla Figura 13 a stampa (manoscritto v105, 2772 × 1848 pixel): centri dei nodi in pixel, archi letti dai tratti (quello rosso è a–b), raggio dei nodi, e i nodi che cadono nelle due zone tratteggiate N[a] e N[b] (dal colore del fondo attorno a ciascun nodo).",
+ "dimensioni": [
+  2772,
+  1848
+ ],
+ "raggio": 54.1,
+ "nodi": {
+  "g": [
+   344.2,
+   601.3
+  ],
+  "b": [
+   1178.3,
+   563.4
+  ],
+  "e": [
+   1500.5,
+   487.5
+  ],
+  "a": [
+   837.0,
+   866.6
+  ],
+  "c": [
+   1140.3,
+   1056.2
+  ],
+  "f": [
+   1557.3,
+   980.4
+  ],
+  "d": [
+   533.7,
+   1132.0
+  ],
+  "h": [
+   571.7,
+   1473.2
+  ]
+ },
+ "archi": [
+  "ab",
+  "ac",
+  "ad",
+  "bc",
+  "be",
+  "ce",
+  "cf",
+  "dg",
+  "dh"
+ ],
+ "arco_rosso": [
+  "ab"
+ ],
+ "vicinati_chiusi": {
+  "a": [
+   "a",
+   "b",
+   "c",
+   "d"
+  ],
+  "b": [
+   "a",
+   "b",
+   "c",
+   "e"
+  ]
+ }
+}

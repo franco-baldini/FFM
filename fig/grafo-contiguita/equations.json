@@ -1,0 +1,11 @@
+{
+ "open_it": "x \\in U \\ \\text{ e }\\ x \\sim y \\ \\ \\Longrightarrow\\ \\ y \\in U",
+ "open_en": "x \\in U \\ \\text{ and }\\ x \\sim y \\ \\ \\Longrightarrow\\ \\ y \\in U",
+ "nh_it": "x \\sim y \\ \\ \\Longrightarrow\\ \\ \\neg\\,\\exists\\ U,\\,V \\text{ aperti disgiunti con } x \\in U,\\ y \\in V",
+ "nh_en": "x \\sim y \\ \\ \\Longrightarrow\\ \\ \\neg\\,\\exists\\ U,\\,V \\text{ disjoint open sets with } x \\in U,\\ y \\in V",
+ "dist_it": "d_{\\mathcal{G}}(x,\\,y) = \\inf\\{\\,|\\xi| : \\xi \\text{ cammino in } \\mathcal{G} \\text{ da } x \\text{ a } y\\,\\}",
+ "dist_en": "d_{\\mathcal{G}}(x,\\,y) = \\inf\\{\\,|\\xi| : \\xi \\text{ path in } \\mathcal{G} \\text{ from } x \\text{ to } y\\,\\}",
+ "twin_it": "x \\equiv y \\ \\Longleftrightarrow\\ N(x) = N(y) \\neq \\varnothing \\ \\ \\text{oppure}\\ \\ x = y",
+ "twin_en": "x \\equiv y \\ \\Longleftrightarrow\\ N(x) = N(y) \\neq \\varnothing \\ \\ \\text{or}\\ \\ x = y",
+ "ro_d": "d_{\\mathcal{G}}(x,\\,y) ="
+}

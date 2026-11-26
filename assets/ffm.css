@@ -150,7 +150,9 @@ button{font:inherit}
   .ffm-lab{white-space:normal}
   .ffm-padctl{grid-template-columns:auto 1fr}
   .ffm-padctl .ffm-lab{grid-column:1/-1}
-  .ffm-eq{font-size:16px;padding:5px 9px}
+  .ffm-eq{font-size:16px;padding:5px 9px;flex-wrap:wrap;justify-content:center;row-gap:4px}
+  .ffm-eq svg{max-width:calc(100vw - 112px);height:auto}
+  .ffm-eqtag{flex:none}
   .ffm-3d{height:clamp(280px,82vw,420px)}
   .ffm-tools{margin-left:0}
 }
