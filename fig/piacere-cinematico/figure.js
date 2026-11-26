@@ -1,7 +1,7 @@
 // Figura dinamica «piacere-cinematico» — libro: §4.2, Figura 4.
 import { Manipulate, tr, fmt, onLang } from '../../assets/ffm-ui.js';
 import { MMA } from '../../assets/ffm-colors.js';
-import { createPanel, PAL, LBL, fitFactor } from '../_piacere/quadro.js';
+import { createPanel, PAL, LBL, fitFactor } from '../comune/quadro-piacere.js';
 import EQ from './equations.js';
 import * as M from './model.js';
 

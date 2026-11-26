@@ -2,7 +2,7 @@
 import { Manipulate, tr, fmtSig, onLang } from '../../assets/ffm-ui.js';
 import { drawRich } from '../../assets/ffm-2d.js';
 import { MMA, BOOK as BK } from '../../assets/ffm-colors.js';
-import { createPanel, LBL, fitFactor, magnify } from '../_piacere/quadro.js';
+import { createPanel, LBL, fitFactor, magnify } from '../comune/quadro-piacere.js';
 import EQ from './equations.js';
 import * as M from './model.js';
 
