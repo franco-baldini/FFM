@@ -1,6 +1,8 @@
 // Stampa i numeri chiave dei modelli JS, da confrontare con il calcolo di riferimento in Python.
 import * as A from '../fig/angoscia/model.js';
 import * as S from '../fig/sombrero/model.js';
+import * as K from '../fig/piacere-cinematico/model.js';
+import * as D from '../fig/piacere-dinamico/model.js';
 const presets = {
   auto: { src: 'exc', prof: 'rect', q: 5.4, T: 0.9, g: 3 },
   lento: { src: 'exc', prof: 'ramp', q: 5.4, T: 12, g: 3 },
@@ -39,5 +41,47 @@ out.sombrero = {
     return { e0, T, n: ts.length, total: S.fallTotal(e0, T), last: ts[ts.length - 1], crep01: crep(ts, e0, T, 0.1), crep001: crep(ts, e0, T, 0.01), rest2: rest(ts, e0, T, 2), rest10: rest(ts, e0, T, 10),
       leftHalf: S.fallLeft(e0 / 2, e0, T), driftHalf: S.fallDrift(e0 / 2, e0, T) };
   })
+};
+
+// --- Figura 4, modello cinematico del piacere: gli stati notevoli e la curva del libro su una griglia fitta
+const kin = (S0, k3 = K.BOOK.k3, k4 = K.BOOK.k4) => {
+  const smp = K.sample(S0), r = K.read(smp, k3, k4), n = r.pulses.length;
+  return { pulses: n, first: n ? r.pulses[0].pMax : null, last: n ? r.pulses[n - 1].pMax : null, tFirst: n ? r.pulses[0].tMax : null,
+    heights: r.pulses.map(x => x.pMax), endlust: r.endlust.p, tauB: smp.tauB, tauMax: smp.tauMax, pMax: r.pMax };
+};
+const saw = { form: 'saw', a: K.BOOK.a, per: K.BOOK.per };
+const grid = (n, h) => Array.from({ length: n + 1 }, (_, i) => i / h);
+const kSmp = K.sample(saw), kT = grid(6000, 20);
+out.cinematico = {
+  book: { ...K.BOOK, envA: K.ENV_A, envT: K.ENV_T, tB: K.T_B, tFall: K.T_FALL, rise: K.RISE, tEnd: K.T_END, ytop: K.YTOP },
+  states: {
+    denti: kin(saw), liscia: kin({ form: 'none', a: 0, per: 5 }), senza_amplificazione: kin(saw, K.BOOK.k3, 0),
+    ondulazioni_lisce: kin({ form: 'smooth', a: 1, per: 5 }), periodo_3: kin({ form: 'saw', a: 1, per: 3 }),
+    ampiezza_piccola: kin({ form: 'saw', a: 0.05, per: 5 }), periodo_7: kin({ form: 'saw', a: 1.5, per: 7 })
+  },
+  curve: { t: kT, tau: kT.map(t => K.at(kSmp, t, K.BOOK.k3, K.BOOK.k4).tau), p: kT.map(t => K.at(kSmp, t, K.BOOK.k3, K.BOOK.k4).p) }
+};
+
+// --- Figura 5, modello dinamico del piacere: il disegno, gli stati notevoli, i numeri delle note al §4.3
+const dyn = (P, f = 0.95) => {
+  const c = D.course(P, f);
+  return { P, f, tB: c.tB, tauB: c.tauB, falls: c.falls.length, firstFall: c.falls.length ? c.falls[0].t0 : null, vorMax: c.vorMax,
+    endlust: c.endlust.p, tauMin: c.tauMin, tauMax: c.tauMax, dur: c.dur, xmax: c.xmax, tinf: c.S.tinf, zeta: c.S.zeta, points: c.t.length };
+};
+const ex = g => ({ w0: 0.4, g, Q: 1, a: 1, wF: 2 });
+const cB = D.course(D.BOOK), dT = grid(3000, 10);
+out.dinamico = {
+  book: D.BOOK, k3: D.K3, k4: D.K4, collapse: D.COLLAPSE, ytop: D.YTOP,
+  cases: {
+    disegno: dyn(D.BOOK), disegno_90: dyn(D.BOOK, 0.9), disegno_99: dyn(D.BOOK, 0.99),
+    viscosita_piccola: dyn({ ...D.BOOK, g: 0.02 }), troppo_viscoso: dyn({ ...D.BOOK, g: 2.3 }), senza_forzamento: dyn({ ...D.BOOK, a: 0 }),
+    esempio: dyn(ex(3)), critico: dyn({ ...D.BOOK, g: 0.1 }), alpha_pari_a_Q: dyn({ ...D.BOOK, a: 0.065 }),
+    sottosmorzato_forte: dyn({ w0: 0.3, g: 0.05, Q: 0.5, a: 1.5, wF: 1.1 }), estremo: dyn({ w0: 0.02, g: 10, Q: 0.065, a: 0.145, wF: 5 })
+  },
+  nota255: Object.fromEntries([0.95, 0.9, 0.99].map(f => [f, [0.5, 3, 10].map(g => D.course(ex(g), f).falls.length)])),
+  nota255_rapido: [40, 200].map(wF => D.course({ ...ex(0.5), wF }).falls.length),
+  nota254: { convessa: [0.1, 1, 5].map(z => D.envelopeTimes({ ...ex(z * 0.8), a: 0 }).share), supera: D.envelopeTimes({ ...ex(0.5), a: 0 }).over },
+  pulses: cB.falls.map(x => [x.tMax, x.pMax]),
+  curve: { t: dT, tau: dT.map(t => cB.at(t).tau), p: dT.map(t => cB.at(t).p) }
 };
 console.log(JSON.stringify(out, null, 1));

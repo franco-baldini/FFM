@@ -12,6 +12,28 @@ export function fmt(v, d = 2) {
   return I18N.lang === 'it' ? s.replace('.', ',') : s;
 }
 
+// cifre significative, senza zeri in coda: per le grandezze che spaziano su più ordini
+export function fmtSig(v, sig = 3) {
+  if (!Number.isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const d = Math.max(0, Math.min(6, sig - 1 - Math.floor(Math.log10(Math.abs(v)) + 1e-12)));
+  let s = (+v.toPrecision(sig)).toFixed(d);
+  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  if (s.startsWith('-')) s = '−' + s.slice(1);
+  return I18N.lang === 'it' ? s.replace('.', ',') : s;
+}
+
+// Cursori a scala logaritmica (scale: 'log'): la posizione sul binario va da 0 a 1.
+// zeroAtMin: all'estremo sinistro il valore è zero esatto; sig: cifre a cui il valore è arrotondato.
+const isLog = p => p.scale === 'log';
+const pos01 = (p, v) => (isLog(p)
+  ? (v <= p.min ? 0 : Math.min(1, Math.log(v / p.min) / Math.log(p.max / p.min)))
+  : (v - p.min) / (p.max - p.min));
+const val01 = (p, x) => (isLog(p)
+  ? (x <= 0 && p.zeroAtMin ? 0 : +(p.min * (p.max / p.min) ** Math.min(1, Math.max(0, x))).toPrecision(p.sig ?? 3))
+  : p.min + x * (p.max - p.min));
+const show = (p, v) => (isLog(p) ? fmtSig(v, p.sig ?? 3) : fmt(v, p.digits ?? 2));
+
 export function initLang() {
   let l = null;
   try { l = localStorage.getItem('ffm-lang'); } catch (e) { l = null; }
@@ -198,7 +220,8 @@ export class Manipulate {
     const lab = el('label', 'ffm-lab');
     lab.htmlFor = id;
     const r = el('input', 'ffm-r');
-    Object.assign(r, { type: 'range', id, min: p.min, max: p.max, step: p.step || 'any', value: p.value });
+    if (isLog(p)) Object.assign(r, { type: 'range', id, min: 0, max: 1000, step: 1, value: Math.round(1000 * pos01(p, p.value)) });
+    else Object.assign(r, { type: 'range', id, min: p.min, max: p.max, step: p.step || 'any', value: p.value });
     r.style.setProperty('--c', p.color);
     const plus = el('button', 'ffm-plus', '+');
     plus.type = 'button';
@@ -208,7 +231,8 @@ export class Manipulate {
     const anim = el('div', 'ffm-anim');
     anim.hidden = true;
     const num = el('input');
-    Object.assign(num, { type: 'number', min: p.min, max: p.max, step: p.step || 'any' });
+    const lo = isLog(p) && p.zeroAtMin ? 0 : p.min;
+    Object.assign(num, { type: 'number', min: lo, max: p.max, step: isLog(p) ? 'any' : p.step || 'any' });
     const bDn = el('button', 'ffm-btn', '−');
     const bPlay = el('button', 'ffm-btn', '▶');
     const bUp = el('button', 'ffm-btn', '+');
@@ -225,26 +249,26 @@ export class Manipulate {
     const speedsSync = () => speeds.forEach(([k, b]) => b.setAttribute('aria-pressed', String(this.ui[p.id].speed === k)));
     const vl = el('span');
     anim.append(vl, num, bDn, bPlay, bUp, spL, sp);
-    // tacche sul binario del cursore (soglie, valori notevoli): {v, label, color}
+    // tacche sul binario del cursore (soglie, valori notevoli): {v, label, color}; v può dipendere dagli altri valori
     const rw = el('div', 'ffm-rw');
     rw.appendChild(r);
     const marks = (p.marks || []).map(mk => {
       const t = el('span', 'ffm-mark');
-      t.style.left = `calc(8px + (100% - 16px) * ${(mk.v - p.min) / (p.max - p.min)})`;
       t.style.setProperty('--mc', mk.color || '#1565c0');
       const l = el('span', 'ffm-mark-l');
       t.appendChild(l);
       rw.appendChild(t);
-      return [mk, l];
+      return [mk, l, t];
     });
     if (marks.length) row.classList.add('has-marks');
     row.append(lab, rw, plus, out, anim);
     const stepBy = d => {
       const st = +(p.step || (p.max - p.min) / 100);
       this.stop(p.id);
-      this.userSet({ [p.id]: Math.min(p.max, Math.max(p.min, this.vals[p.id] + d * st)) });
+      if (isLog(p)) this.userSet({ [p.id]: val01(p, pos01(p, this.vals[p.id]) + d * 0.01) });
+      else this.userSet({ [p.id]: Math.min(p.max, Math.max(p.min, this.vals[p.id] + d * st)) });
     };
-    r.addEventListener('input', () => { this.stop(p.id); this.userSet({ [p.id]: +r.value }); this.hl(p.id); });
+    r.addEventListener('input', () => { this.stop(p.id); this.userSet({ [p.id]: isLog(p) ? val01(p, +r.value / 1000) : +r.value }); this.hl(p.id); });
     r.addEventListener('pointerdown', () => this.hl(p.id));
     r.addEventListener('focus', () => this.hl(p.id));
     r.addEventListener('pointerup', () => this.unhl());
@@ -255,7 +279,7 @@ export class Manipulate {
     });
     num.addEventListener('change', () => {
       const v = parseFloat(String(num.value).replace(',', '.'));
-      if (Number.isFinite(v)) { this.stop(p.id); this.userSet({ [p.id]: Math.min(p.max, Math.max(p.min, v)) }); }
+      if (Number.isFinite(v)) { this.stop(p.id); this.userSet({ [p.id]: Math.min(p.max, Math.max(lo, v)) }); }
     });
     bDn.addEventListener('click', () => stepBy(-1));
     bUp.addEventListener('click', () => stepBy(1));
@@ -338,7 +362,8 @@ export class Manipulate {
     const btns = st.options.map(o => {
       const b = el('button', 'ffm-btn');
       b.type = 'button';
-      b.addEventListener('click', () => this.userSet({ [st.id]: o.v }));
+      // view: true = scelta di sola visualizzazione, che non fa uscire dallo stato notevole
+      b.addEventListener('click', () => (st.view ? this.viewSet({ [st.id]: o.v }) : this.userSet({ [st.id]: o.v })));
       bar.appendChild(b);
       return b;
     });
@@ -354,7 +379,7 @@ export class Manipulate {
     i.id = `${this.id}-${c.id}`;
     const t = el('span');
     lab.append(i, t);
-    i.addEventListener('change', () => this.userSet({ [c.id]: i.checked }));
+    i.addEventListener('change', () => (c.view ? this.viewSet({ [c.id]: i.checked }) : this.userSet({ [c.id]: i.checked })));
     this.ui[c.id] = { lab, i, t, c };
     return lab;
   }
@@ -364,7 +389,7 @@ export class Manipulate {
     for (const p of s.params) {
       const u = this.ui[p.id];
       if (!u) continue;
-      u.lab.innerHTML = `<span class="ffm-sym" style="color:${p.color}">${p.sym}</span><span class="ffm-name">${tr(p.name)}</span>`;
+      u.lab.innerHTML = `<span class="ffm-sym" style="color:${p.color}">${tr(p.sym)}</span><span class="ffm-name">${tr(p.name)}</span>`;
       u.plus.title = tr(UI.plus);
       u.plus.setAttribute('aria-label', tr(UI.plus));
       u.vl.textContent = tr(UI.value);
@@ -454,9 +479,16 @@ export class Manipulate {
     for (const p of s.params) {
       const u = this.ui[p.id];
       if (!u) continue;
-      if (document.activeElement !== u.r) u.r.value = V[p.id];
-      u.out.textContent = fmt(V[p.id], p.digits ?? 2);
-      if (document.activeElement !== u.num) u.num.value = (+V[p.id]).toFixed(p.digits ?? 2);
+      if (document.activeElement !== u.r) u.r.value = isLog(p) ? Math.round(1000 * pos01(p, V[p.id])) : V[p.id];
+      u.out.textContent = show(p, V[p.id]);
+      if (document.activeElement !== u.num) u.num.value = isLog(p) ? String(+(+V[p.id]).toPrecision(4)) : (+V[p.id]).toFixed(p.digits ?? 2);
+      for (const [mk, , t] of u.marks) {
+        // una tacca il cui valore esce dal binario non si mostra
+        const mv = typeof mk.v === 'function' ? mk.v(V) : mk.v, f = pos01(p, mv);
+        const ok = Number.isFinite(f) && mv >= p.min * (1 - 1e-9) && mv <= p.max * (1 + 1e-9);
+        t.style.display = ok ? '' : 'none';
+        if (ok) t.style.left = `calc(8px + (100% - 16px) * ${f})`;
+      }
       const dis = !!p.disabled?.(V);
       u.r.disabled = dis;
       u.row.style.opacity = dis ? 0.5 : '';
@@ -521,7 +553,11 @@ export class Manipulate {
       const { from, to, t0, dur, done } = this.tw;
       const u = dur > 0 ? Math.min(1, Math.max(0, (now - t0) / dur)) : 1;
       const e = ease(u);
-      for (const k in to) this.vals[k] = from[k] + (to[k] - from[k]) * e;
+      for (const k in to) {
+        // le grandezze a scala logaritmica passano da un valore all'altro per rapporti, non per differenze
+        const geo = this.P[k] && isLog(this.P[k]) && from[k] > 0 && to[k] > 0;
+        this.vals[k] = u >= 1 ? to[k] : geo ? from[k] * (to[k] / from[k]) ** e : from[k] + (to[k] - from[k]) * e;
+      }
       if (u >= 1) {
         this.tw = null;
         this.normalize();
@@ -531,10 +567,18 @@ export class Manipulate {
     }
     for (const [k, a] of Object.entries(this.anims)) {
       const p = this.P[k];
-      let v = this.vals[k] + a.speed * dt;
-      if (p.wrap) v = p.min + ((((v - p.min) % (p.max - p.min)) + (p.max - p.min)) % (p.max - p.min));
-      else if (v > p.max) { v = p.max; a.speed = -Math.abs(a.speed); }
-      else if (v < p.min) { v = p.min; a.speed = Math.abs(a.speed); }
+      let v;
+      if (isLog(p)) {
+        // sul binario logaritmico l'animazione avanza in posizione
+        a.x = (a.x ?? pos01(p, this.vals[k])) + a.speed * dt;
+        if (a.x > 1) { a.x = 1; a.speed = -Math.abs(a.speed); } else if (a.x < 0) { a.x = 0; a.speed = Math.abs(a.speed); }
+        v = val01(p, a.x);
+      } else {
+        v = this.vals[k] + a.speed * dt;
+        if (p.wrap) v = p.min + ((((v - p.min) % (p.max - p.min)) + (p.max - p.min)) % (p.max - p.min));
+        else if (v > p.max) { v = p.max; a.speed = -Math.abs(a.speed); }
+        else if (v < p.min) { v = p.min; a.speed = Math.abs(a.speed); }
+      }
       this.vals[k] = v;
       this.pending = true;
     }
@@ -558,6 +602,12 @@ export class Manipulate {
     this.tw = null;
     Object.assign(this.vals, obj);
     this.markState(null);
+    this.queue();
+  }
+
+  // cambia una scelta di visualizzazione senza toccare lo stato notevole né l'animazione in corso
+  viewSet(obj) {
+    Object.assign(this.vals, obj);
     this.queue();
   }
 
@@ -588,7 +638,7 @@ export class Manipulate {
 
   play(id, o = {}) {
     const p = this.P[id];
-    const k = o.speed ?? (this.ui[id]?.speed ?? 0.15) * (p.max - p.min);
+    const k = o.speed ?? (this.ui[id]?.speed ?? 0.15) * (isLog(p) ? 1 : p.max - p.min);
     this.anims[id] = { speed: Math.sign(this.anims[id]?.speed || 1) * Math.abs(k) };
     this.queue();
   }

@@ -219,6 +219,38 @@ export class Plot2D {
     ctx.restore();
   }
 
+  // curva fitta: quando i punti sono molti più dei pixel, per ogni colonna si tracciano
+  // il primo valore, gli estremi e l'ultimo, sicché le ondulazioni strette non si perdono
+  lineDense(ctx, xs, ys, { color = '#5E81B5', width = 2.2, n } = {}) {
+    const m = n ?? xs.length, r = this.o.rect;
+    if (m < 3 * r.w) return this.line(ctx, xs, ys, { color, width, n: m });
+    this.clip(ctx);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    let col = null, lo = 0, hi = 0, iLo = 0, iHi = 0, last = 0, started = false;
+    const flush = () => {
+      if (col == null) return;
+      const X = col + 0.5, a = iLo < iHi ? lo : hi, b = iLo < iHi ? hi : lo;
+      if (!started) { ctx.moveTo(X, this.Y(a)); started = true; } else ctx.lineTo(X, this.Y(a));
+      ctx.lineTo(X, this.Y(b));
+      ctx.lineTo(X, this.Y(last));
+    };
+    for (let i = 0; i < m; i++) {
+      const c = Math.floor(this.X(xs[i]) * 2) / 2, y = ys[i];
+      if (c !== col) { flush(); col = c; lo = hi = y; iLo = iHi = i; }
+      if (y < lo) { lo = y; iLo = i; }
+      if (y > hi) { hi = y; iHi = i; }
+      last = y;
+    }
+    flush();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // riempie fra la curva e il livello base, solo dove la curva sta sopra (above) o sotto
   fillTo(ctx, xs, ys, base, { color = 'rgba(235,98,53,.22)', above = true, n } = {}) {
     const m = n ?? xs.length;
@@ -279,6 +311,29 @@ export class Plot2D {
     ctx.fill();
     ctx.restore();
   }
+}
+
+// freccia fra due punti in pixel: per le annotazioni che indicano un punto della curva
+export function arrow(ctx, x0, y0, x1, y1, { color = '#333', width = 1.4, head = 7 } = {}) {
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  if (d < head + 2) return;
+  const ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1 - ux * head * 0.8, y1 - uy * head * 0.8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * head - uy * head * 0.42, y1 - uy * head + ux * head * 0.42);
+  ctx.lineTo(x1 - ux * head + uy * head * 0.42, y1 - uy * head - ux * head * 0.42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 // prepara un canvas alla risoluzione del dispositivo (o a una scala data, per l'esportazione)

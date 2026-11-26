@@ -1,0 +1,8 @@
+{
+  "eom_it": "\\ddot{\\tau} = -\\class{p-w0}{\\omega_{0}}^{2}\\,\\tau - \\class{p-g}{\\gamma}\\,\\dot{\\tau} + \\class{p-Q}{Q_{\\mathrm{fonte}}} + \\class{p-a}{\\alpha}\\,\\sin(\\class{p-wF}{\\omega_{F}}\\,t)",
+  "eom_en": "\\ddot{\\tau} = -\\class{p-w0}{\\omega_{0}}^{2}\\,\\tau - \\class{p-g}{\\gamma}\\,\\dot{\\tau} + \\class{p-Q}{Q_{\\mathrm{source}}} + \\class{p-a}{\\alpha}\\,\\sin(\\class{p-wF}{\\omega_{F}}\\,t)",
+  "p": "p(\\tau) = -k_{3}\\,(1 + k_{4}\\,\\tau)\\,\\dot{\\tau}\\cdot\\Theta(-\\dot{\\tau})",
+  "ro_asym_it": "\\tau_{\\infty} = \\class{p-Q}{Q_{\\mathrm{fonte}}}/\\class{p-w0}{\\omega_{0}}^{2} =",
+  "ro_asym_en": "\\tau_{\\infty} = \\class{p-Q}{Q_{\\mathrm{source}}}/\\class{p-w0}{\\omega_{0}}^{2} =",
+  "ro_damp": "\\class{p-g}{\\gamma}/2\\class{p-w0}{\\omega_{0}} ="
+}
