@@ -53,7 +53,7 @@ def christoffel(a, x, y, h=2e-5):
                 G[i, j, k] = 0.5 * sum(ginv[i, l] * (dg[j][l, k] + dg[k][l, j] - dg[l][j, k]) for l in range(2))
     return G, ginv
 def acc13(a, gam, x, y, vx, vy):
-    """La (13) senza forzamento: ẍ = −Γ ẋ ẋ − g⁻¹ ∂τ − γ ẋ."""
+    """La (13) senza il termine di forzamento aggiunto a parte (nella figura il forzamento è nelle valli): ẍ = −Γ ẋ ẋ − g⁻¹ ∂τ − γ ẋ."""
     G, ginv = christoffel(a, x, y); v = np.array([vx, vy])
     return -np.einsum('ijk,j,k->i', G, v, v) - ginv @ grad_fd(a, x, y) - gam * v
 def energy(a, x, y, vx, vy):                                              # la (17)
@@ -212,7 +212,7 @@ check('i quattro pulsi del Vorlust cadono sui fianchi delle quattro valli', all(
 sol, _, _ = REF[(1, 0)]; tt = np.linspace(0, sol.t[-1], 2001); E = np.array([energy(1.0, *sol.sol(t)) for t in tt])
 check('senza viscosità l’energia meccanica (17) si conserva (§8.5.3)', np.ptp(E) < 1e-8 and abs(r0['eFirst'] - r0['eLast']) < 1e-8, 'deriva %.1e nel calcolo rifatto, %.1e nella figura' % (np.ptp(E), abs(r0['eFirst'] - r0['eLast'])))
 w = 0
-for key in ((1, 0.4), (1, 1), (2, 0.3)):
+for key in ((1, js['g0']), (1, 0.4), (1, 1), (2, 0.3)):
     sol, _, _ = REF[key]; a, gam = key
     for t in np.linspace(0.05 * sol.t[-1], 0.97 * sol.t[-1], 60):
         h = 1e-4; dE = (energy(a, *sol.sol(t + h)) - energy(a, *sol.sol(t - h))) / (2 * h); z = sol.sol(t)
@@ -220,6 +220,11 @@ for key in ((1, 0.4), (1, 1), (2, 0.3)):
         w = max(w, abs(dE - rate) / (1e-3 + abs(rate)))
 check('con la viscosità l’energia scende secondo la (18): dE/dt = −γ Q⁻² |ẋ|²', w < 1e-3, 'scarto relativo %.1e' % w)
 check('e non risale mai: alla fine è minore che all’inizio', all(r['eLast'] < r['eFirst'] for r in js['runs'] if r['g'] > 0 and r['kind'] in ('object', 'valley')))
+# l'apertura: la viscosità basale, piccola e non nulla (§6.1.1), sta sotto la soglia dell'arresto, e il punto arriva all'oggetto
+g0 = js['g0']; rb = next(r for r in js['runs'] if r['a'] == 1 and r['g'] == g0)
+check('all’apertura la viscosità è piccola e non nulla (§6.1.1): sta sotto la soglia dell’arresto e il punto arriva all’oggetto',
+      js['book']['g'] == g0 and 0 < g0 < 0.25 * js['threshold']['1'] and rb['kind'] == 'object' and len(rb['pulses']) == 5 and 0 < rb['eFirst'] - rb['eLast'] < 0.05,
+      'γ = %g, un %.0f per cento della soglia; arrivo a t = %.3f, energia dissipata %.4f' % (g0, 100 * g0 / js['threshold']['1'], rb['T'], rb['eFirst'] - rb['eLast']))
 # con la viscosità il punto arriva più tardi e con pulsi più piccoli
 arr = sorted((r for r in js['runs'] if r['a'] == 1 and r['kind'] == 'object'), key=lambda r: r['g'])
 check('finché arriva, più viscosità vuol dire arrivo più tardo e pulsi più piccoli', all(np.diff([r['T'] for r in arr]) > 0) and all(np.diff([r['vorMax'] for r in arr]) < 0) and all(np.diff([r['endlust']['p'] for r in arr]) < 0),
@@ -273,7 +278,7 @@ def path_cost(a, amp, k):
     f = lambda x: (tau2(a, x, amp * np.sin(k * np.pi * x / START)) + EPS) * np.hypot(1, amp * k * np.pi / START * np.cos(k * np.pi * x / START))
     return quad(f, 0, START, limit=400)[0]
 c0 = path_cost(1.0, 0, 1); near = [path_cost(1.0, amp, k) for amp in (0.005, 0.02, 0.05, -0.02) for k in (1, 2, 3)]
-check('la linea rossa costa meno dei cammini vicini che se ne scostano (didascalia: percorso di minimo costo)', all(c > c0 for c in near), 'costo %.4f; i vicini da %.4f a %.4f' % (c0, min(near), max(near)))
+check('la linea rossa costa meno dei cammini vicini che se ne scostano: nel disegno la traiettoria è anche il cammino di minimo costo (§5.3)', all(c > c0 for c in near), 'costo %.4f; i vicini da %.4f a %.4f' % (c0, min(near), max(near)))
 check('le valli accorciano il cammino: 0,79 contro 0,88', abs(js['cost']['1'] - 0.79) < 0.005 and abs(js['cost']['0'] - 0.88) < 0.005 and js['cost']['2'] < js['cost']['1'] < js['cost']['0.5'] < js['cost']['0'],
       '%.4f con le valli della stampa, %.4f senza' % (js['cost']['1'], js['cost']['0']))
 

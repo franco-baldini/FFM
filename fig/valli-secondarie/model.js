@@ -6,9 +6,15 @@
 // il pozzo dell'oggetto sta nell'origine e le quattro valli secondarie sono allineate sull'asse x1, che è la linea
 // rossa. Lungo quella linea la coordinata s va da 0 (x_obj) a 1 (il capo destro). Per la (12), con la costante uguale
 // a uno, Q = 1/(τ + ε); la metrica è g = Q⁻² g0, con g0 piatta. Il punto rappresentativo parte in quiete dal capo
-// destro e segue la (13) senza forzamento (α = 0), con viscosità uniforme γ:
+// destro e segue la (13) con viscosità uniforme γ:
 //     ẍ + Γ ẋ ẋ = −g⁻¹ ∂τ − γ ẋ ,   cioè, lungo la linea,   s̈ = −Q τ′ (Q + ṡ²) − γ ṡ .
+// Il forzamento non è aggiunto come termine a parte: le cadute di tensione che nel modello scalare esso produce nel
+// tempo stanno qui nelle valli del paesaggio, tenuto fermo durante il moto («Il termine α sin(ω_F t) del modello
+// scalare è il corrispettivo unidimensionale di questa successione di valli», §8.3 e didascalia).
 // Per simmetria rispetto all'asse il moto resta sulla linea. Finisce al primo arrivo in x_obj.
+// La viscosità uniforme è il valore basale γ0, costituzionale, che non è mai nullo e che, finché resta omogeneo, non
+// piega il moto (§6.1.1): la figura si apre con un valore piccolo, G0; lo zero del cursore è il caso limite del
+// settore conservativo (§8.5.3).
 
 export const EPS = 1e-3;                    // ε della (12), §8.5.2
 export const WELL = { d: 0.9, s: 0.103 };   // il pozzo dell'oggetto: profondità e larghezza (campana); τ(x_obj) = 0,1
@@ -27,7 +33,8 @@ export const A_MAX = 2;                     // profondità massima delle valli, 
 export const G_MIN = 0.02, G_MAX = 20;      // estremi del cursore della viscosità (a sinistra di G_MIN: zero)
 export const T_CAP = 100;                   // oltre questo tempo il moto non è più seguito
 export const T_STILL = 10;                  // durata mostrata quando il punto non si muove
-export const BOOK = { a: 1, g: 0, t: 0 };
+export const G0 = 0.1;                      // la viscosità all'apertura: piccola e non nulla (§6.1.1); la cifra è una scelta della figura, un sesto della soglia dell'arresto
+export const BOOK = { a: 1, g: G0, t: 0 };
 
 const clampA = a => Math.min(A_MAX, Math.max(0, a));
 const I2 = 1 / (2 * WELL.s * WELL.s), J2 = 1 / (2 * WIDTH * WIDTH);

@@ -165,7 +165,7 @@ const vsRun = (a, g) => {
 const vsGrid = [0, ...Array.from({ length: 61 }, (_, i) => VS.G_MIN * (VS.G_MAX / VS.G_MIN) ** (i / 60))];
 out.valli = {
   eps: VS.EPS, well: VS.WELL, width: VS.WIDTH, valleys: VS.VALLEYS, domain: VS.DOMAIN, start: VS.START, k3: VS.K3, k4: VS.K4,
-  a_max: VS.A_MAX, g_min: VS.G_MIN, g_max: VS.G_MAX, t_cap: VS.T_CAP, t_still: VS.T_STILL, book: VS.BOOK,
+  a_max: VS.A_MAX, g_min: VS.G_MIN, g_max: VS.G_MAX, t_cap: VS.T_CAP, t_still: VS.T_STILL, book: VS.BOOK, g0: VS.G0,
   points: VS_PTS, velocities: VS_VEL,
   profile: Object.fromEntries([0, 0.5, 1, 2].map(a => [a, Array.from({ length: 41 }, (_, i) => { const q = VS.profile({ a }, i / 40); return [i / 40, q.tau, q.d1, q.d2]; })])),
   field: Object.fromEntries([0.4, 1].map(a => [a, VS_PTS.map(([x, y]) => ({ tau: VS.tau2({ a }, x, y), grad: VS.grad2({ a }, x, y),
@@ -174,7 +174,7 @@ out.valli = {
   cost: Object.fromEntries([0, 0.5, 1, 2].map(a => [a, VS.cost({ a })])),
   critical: Object.fromEntries([0, 0.1, 0.5, 1, 1.5, 2].map(a => [a, VS.critical({ a })])),
   threshold: Object.fromEntries([0, 0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(a => [a, VS.threshold({ a })])),
-  runs: [[1, 0], [1, 0.3], [1, 0.4], [1, 0.6], [1, 0.62], [1, 0.65], [1, 0.7], [1, 1], [1, 5], [1, 8], [1, 15], [1, 20], [0.5, 0], [0.5, 0.2], [0.5, 0.45], [2, 0.3], [2, 1], [2, 12], [2, 20],
+  runs: [[1, 0], [1, VS.G0], [1, 0.3], [1, 0.4], [1, 0.6], [1, 0.62], [1, 0.65], [1, 0.7], [1, 1], [1, 5], [1, 8], [1, 15], [1, 20], [0.5, 0], [0.5, 0.2], [0.5, 0.45], [2, 0.3], [2, 1], [2, 12], [2, 20],
     [0.2, 0.1], [0.2, 0.3], [0.05, 0], [0.05, 5], [0.01, 0], [0, 0], [0, 1]].map(([a, g]) => vsRun(a, g)),
   sweep: Object.fromEntries([0.1, 0.25, 0.5, 1, 1.5, 2].map(a => [a, vsGrid.map(g => { const m = VS.motion({ a, g }); return [g, m.kind, m.name, m.T, m.pulses.length]; })]))
 };

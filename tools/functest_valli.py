@@ -16,7 +16,7 @@ bad = []
 def check(name, cond, info=''):
     if not cond: bad.append(name)
     print(('  ok   ' if cond else '  NO   ') + name + (f'  [{info}]' if info != '' else ''))
-T0, THR, CRIT = 3.0532, 0.6100, 11.066           # durata del moto all'apertura, soglia dell'arresto e smorzamento critico con le valli della stampa
+G0, TB, T0, THR, CRIT = 0.1, 3.1764, 3.0532, 0.6100, 11.066   # viscosità e durata del moto all'apertura, durata senza viscosità, soglia dell'arresto e smorzamento critico con le valli della stampa
 G_MIN, G_MAX = 0.02, 20
 RED, GREEN, BOOK_GREEN = (194, 43, 43), (143, 176, 50), (44, 160, 44)
 # la linea dell'energia è grigio-azzurra e sottile: i suoi pixel sono scuri e un poco più blu che rossi; il riempimento dei pulsi è verde pallido
@@ -66,13 +66,17 @@ try:
         print('FIGURA 16 — il paesaggio metrico e le valli secondarie lungo la geodetica')
         ctx, pg, logs = open_page()
         cv, v3, ro, rov, btn, data, num, slide, shot, count, marks, wait_stop = tools(pg)
-        check('apertura: il punto è in quiete al capo destro, sul plateau; senza viscosità arriverà all’oggetto',
-              (num('t'), num('s'), data('kind'), data('name'), data('playing')) == (0, 1, 'object', 'obj', 'false') and abs(num('dur') - T0) < 1e-3 and abs(num('tau') - 0.99925) < 1e-5,
+        check('apertura: il punto è in quiete al capo destro, sul plateau; con la viscosità basale arriverà all’oggetto',
+              (num('t'), num('s'), data('kind'), data('name'), data('playing')) == (0, 1, 'object', 'obj', 'false') and abs(num('dur') - TB) < 1e-3 and abs(num('tau') - 0.99925) < 1e-5,
               f"t = {data('t')}, s = {data('s')}, τ = {data('tau')}, durata {data('dur')}")
-        check('apertura: le letture', (rov(0), rov(1), rov(2), rov(3), rov(4)) == ('raggiunge xobj a t = 3,05', '0,999 Q = 1', '0 Vorlust fino a 2,54 · Endlust 18,9', '0,999 conservata', '0,790 senza valli 0,885'),
+        check('apertura: le letture', (rov(0), rov(1), rov(2), rov(3), rov(4)) == ('raggiunge xobj a t = 3,18', '0,999 Q = 1', '0 Vorlust fino a 2,42 · Endlust 18,5', '0,999 dissipata 0,000', '0,790 senza valli 0,885'),
               ' | '.join(rov(k) for k in range(5)))
-        check('apertura: cinque equazioni, con la metrica del cammino del settore conservativo', pg.locator('.ffm-eq:not(.ffm-ro):visible').count() == 5 and pg.locator('.ffm-eq', has_text='settore conservativo').is_visible())
-        check('apertura: il cursore del tempo va da zero alla durata del moto', abs(float(pg.locator('#valli-t').get_attribute('max')) - T0) < 1e-3 and float(pg.locator('#valli-t').input_value()) == 0)
+        check('apertura: la viscosità è 0,1, piccola e non nulla', pg.locator('.ffm-ctl:has(#valli-g) output').inner_text().strip() == '0,1' and int(pg.locator('#valli-g').input_value()) == gpos(G0), pg.locator('.ffm-ctl:has(#valli-g) output').inner_text())
+        check('apertura: quattro equazioni; la (13) dice dove sta il forzamento, e la metrica del cammino del settore conservativo non è mostrata',
+              pg.locator('.ffm-eq:not(.ffm-ro):visible').count() == 4 and pg.locator('.ffm-eq', has_text='il forzamento è nelle valli').is_visible() and not pg.locator('.ffm-eq', has_text='settore conservativo').is_visible())
+        check('la didascalia è quella allineata al §8.3: la linea rossa è la traiettoria del flusso pulsionale', 'La linea rossa è questa traiettoria – geodetica di g̃ a energia fissata (§8.5.3).' in pg.locator('.ffm-cap').inner_text()
+              and 'punti intermedi della traiettoria del flusso pulsionale' in pg.locator('.ffm-cap').inner_text() and 'processo primario' not in pg.locator('.ffm-cap').inner_text())
+        check('apertura: il cursore del tempo va da zero alla durata del moto', abs(float(pg.locator('#valli-t').get_attribute('max')) - TB) < 1e-3 and float(pg.locator('#valli-t').input_value()) == 0)
         mk = marks('g')
         check('apertura: sul cursore della viscosità la tacca dell’arresto sta a 0,61 e quella dello smorzamento critico a 11,1',
               abs(gval(mk['arresto']) - THR) < 0.004 and abs(gval(mk['2ω0']) - CRIT) < 0.05, {k: round(gval(v), 3) for k, v in mk.items()})
@@ -86,11 +90,11 @@ try:
 
         print(' il tempo')
         slide('t', 2.3)
-        check('a t = 2,3 il punto ha passato la prima valle e sta scendendo nella seconda', abs(num('s') - 0.6155) < 2e-3 and abs(num('energy') - 0.99925) < 1e-5, f"s = {data('s')}, E = {data('energy')}")
+        check('a t = 2,3 il punto ha passato la prima valle e sta scendendo nella seconda; l’energia è scesa di poco', abs(num('s') - 0.6522) < 2e-3 and abs(num('energy') - 0.99036) < 1e-4, f"s = {data('s')}, E = {data('energy')}")
         im = shot(); g1 = count(im, GREEN, 22)
         check('compaiono i pulsi di piacere e la linea dell’energia', g1 > 60 and slate(im) > 500, (g1, slate(im)))
         slide('t', 10)
-        check('alla fine del cursore il punto è arrivato in x_obj, dove la tensione vale un decimo', abs(num('t') - T0) < 1e-3 and abs(num('s')) < 1e-6 and abs(num('tau') - 0.1) < 1e-3 and num('p') == 0,
+        check('alla fine del cursore il punto è arrivato in x_obj, dove la tensione vale un decimo', abs(num('t') - TB) < 1e-3 and abs(num('s')) < 1e-6 and abs(num('tau') - 0.1) < 1e-3 and num('p') == 0,
               f"t = {data('t')}, s = {data('s')}, τ = {data('tau')}")
         g2 = count(shot(), GREEN, 22)
         check('con l’Endlust il verde cresce', g2 > 3 * g1, (g1, g2))
@@ -100,14 +104,14 @@ try:
         play = pg.locator('.ffm-tools button').nth(1)
         play.click(); pg.wait_for_timeout(1500)
         t_mid = num('t')
-        check('▶ avvia il moto: il tempo scorre', data('playing') == 'true' and 0 < t_mid < T0 and play.get_attribute('aria-pressed') == 'true', f"t = {t_mid}")
+        check('▶ avvia il moto: il tempo scorre', data('playing') == 'true' and 0 < t_mid < TB and play.get_attribute('aria-pressed') == 'true', f"t = {t_mid}")
         wait_stop()
-        check('e si ferma da solo alla fine, senza tornare indietro', data('playing') == 'false' and abs(num('t') - T0) < 1e-3 and play.get_attribute('aria-pressed') == 'false', f"t = {data('t')}")
+        check('e si ferma da solo alla fine, senza tornare indietro', data('playing') == 'false' and abs(num('t') - TB) < 1e-3 and play.get_attribute('aria-pressed') == 'false', f"t = {data('t')}")
         play.click(); pg.wait_for_timeout(700)
         t_again = num('t')
         check('premuto alla fine, ▶ riparte da capo', data('playing') == 'true' and t_again < 1.2, f"t = {t_again}")
         play.click(); pg.wait_for_timeout(300)
-        check('premuto durante il moto, lo ferma', data('playing') == 'false' and 0 < num('t') < T0, f"t = {data('t')}")
+        check('premuto durante il moto, lo ferma', data('playing') == 'false' and 0 < num('t') < TB, f"t = {data('t')}")
 
         print(' la viscosità')
         slide('g', gpos(0.3)); slide('t', 99)
@@ -125,6 +129,9 @@ try:
         check('viscosità 15, oltre lo smorzamento critico: una sola discesa, senza oscillazioni', (data('kind'), data('name'), data('pulses')) == ('valley', 'V1', '1'), f"pulsi {data('pulses')}")
         slide('g', 0)
         check('cursore a sinistra: la viscosità è zero esatto', pg.locator('.ffm-ctl:has(#valli-g) output').inner_text().strip() == '0' and abs(num('dur') - T0) < 1e-3)
+        slide('t', 99)
+        check('a viscosità zero l’energia si conserva, e compare la metrica del cammino del settore conservativo', abs(num('energy') - 0.99925) < 1e-5 and rov(3) == '0,999 conservata'
+              and pg.locator('.ffm-eq', has_text='settore conservativo').is_visible() and pg.locator('.ffm-eq:not(.ffm-ro):visible').count() == 5, rov(3))
 
         print(' la profondità delle valli')
         slide('a', 0.5)
@@ -146,13 +153,14 @@ try:
 
         print(' gli stati notevoli')
         btn('Figura del libro').click(); pg.wait_for_timeout(1500)
-        check('«Figura del libro» riporta all’apertura', (num('t'), num('s'), data('kind')) == (0, 1, 'object') and abs(num('dur') - T0) < 1e-3 and data('playing') == 'false' and btn('Figura del libro').get_attribute('aria-pressed') == 'true')
+        check('«Figura del libro» riporta all’apertura', (num('t'), num('s'), data('kind')) == (0, 1, 'object') and abs(num('dur') - TB) < 1e-3 and data('playing') == 'false' and btn('Figura del libro').get_attribute('aria-pressed') == 'true')
         btn('Verso l’oggetto').click(); pg.wait_for_timeout(2500)
-        check('«Verso l’oggetto» avvia il moto senza viscosità', data('playing') == 'true' and 0 < num('t') < T0, f"t = {data('t')}")
+        check('«Verso l’oggetto» avvia il moto con la viscosità basale', data('playing') == 'true' and 0 < num('t') < TB, f"t = {data('t')}")
         wait_stop()
-        check('e il punto arriva: cinque pulsi, l’ultimo è l’Endlust', abs(num('s')) < 1e-6 and data('pulses') == '5' and abs(num('end') - 18.9) < 0.05 and btn('Verso l’oggetto').get_attribute('aria-pressed') == 'true', f"pulsi {data('pulses')}, Endlust {data('end')}")
-        btn('Con la viscosità').click(); pg.wait_for_timeout(1200); wait_stop()
-        check('«Con la viscosità»: viscosità 0,4, il punto arriva con meno energia', data('kind') == 'object' and abs(num('dur') - 3.68) < 0.02 and abs(num('s')) < 1e-6 and num('energy') < 0.9, f"durata {data('dur')}, E = {data('energy')}")
+        check('e il punto arriva: cinque pulsi, l’ultimo è l’Endlust', abs(num('s')) < 1e-6 and data('pulses') == '5' and abs(num('end') - 18.5) < 0.05 and abs(num('energy') - 0.96339) < 1e-4 and btn('Verso l’oggetto').get_attribute('aria-pressed') == 'true', f"pulsi {data('pulses')}, Endlust {data('end')}")
+        btn('Senza viscosità').click(); pg.wait_for_timeout(1200); wait_stop()
+        check('«Senza viscosità»: il caso limite, il punto arriva prima e l’energia si conserva', data('kind') == 'object' and abs(num('dur') - T0) < 1e-3 and abs(num('s')) < 1e-6 and abs(num('energy') - 0.99925) < 1e-5
+              and abs(num('end') - 18.9) < 0.05 and rov(3) == '0,999 conservata' and pg.locator('.ffm-eq', has_text='settore conservativo').is_visible(), f"durata {data('dur')}, E = {data('energy')}, {rov(3)}")
         btn('Arresto su una meta parziale').click(); pg.wait_for_timeout(1200); wait_stop()
         check('«Arresto su una meta parziale»: regime sovrasmorzato, il punto si stabilisce nella prima valle', (data('kind'), data('name'), data('pulses')) == ('valley', 'V1', '1') and abs(num('s') - 0.832) < 3e-3 and num('scale') >= 5,
               f"{rov(0)}; piacere disegnato × {data('scale')}")
@@ -196,7 +204,7 @@ try:
         check('il doppio clic riporta la vista della stampa', np.abs(v2 - v0).mean() < 0.6, f'differenza media {np.abs(v2 - v0).mean():.2f}')
         slide('a', 1.4); slide('g', gpos(2)); slide('t', 3)
         pg.locator('.ffm-tools button').first.click(); pg.wait_for_timeout(1400)
-        check('il pulsante di azzeramento riporta alla figura del libro', (num('t'), num('s')) == (0, 1) and abs(num('dur') - T0) < 1e-3 and float(pg.locator('#valli-a').input_value()) == 1, f"t = {data('t')}, durata {data('dur')}")
+        check('il pulsante di azzeramento riporta alla figura del libro', (num('t'), num('s')) == (0, 1) and abs(num('dur') - TB) < 1e-3 and float(pg.locator('#valli-a').input_value()) == 1, f"t = {data('t')}, durata {data('dur')}")
         v3b = shot(v3)
         check('e alla vista della stampa', np.abs(v3b - v0).mean() < 0.6, f'differenza media {np.abs(v3b - v0).mean():.2f}')
         slide('t', 99)
@@ -219,7 +227,8 @@ try:
         pg.locator('.ffm-pilot .ffm-btn', has_text='A').first.click(); pg.wait_for_timeout(900)
         pg.locator('.ffm-lang button', has_text='EN').click(); pg.wait_for_timeout(600)
         check('in inglese: titolo, letture con il punto decimale, stati', pg.locator('.ffm-title').inner_text() == 'The metric landscape and the secondary valleys along the geodesic'
-              and rov(0) == 'reaches xobj at t = 3.05' and rov(4) == '0.790 without valleys 0.885' and btn('Towards the object').count() == 1, f"{rov(0)} | {rov(4)}")
+              and rov(0) == 'reaches xobj at t = 3.18' and rov(4) == '0.790 without valleys 0.885' and btn('Towards the object').count() == 1 and btn('Without viscosity').count() == 1
+              and 'The red line is this trajectory' in pg.locator('.ffm-cap').inner_text(), f"{rov(0)} | {rov(4)}")
         pg.locator('.ffm-manip').screenshot(path=f'{out}/f16_en.png')
         pg.locator('.ffm-lang button', has_text='IT').click(); pg.wait_for_timeout(400)
         check('nessun errore nella console', not logs, logs)
