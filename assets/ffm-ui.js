@@ -27,6 +27,10 @@ export function fmtSig(v, sig = 3) {
 //   scale: 'log' – logaritmica; zeroAtMin: all'estremo sinistro il valore è zero esatto;
 //   scale: 'inv' – lineare nel reciproco del valore; ai due estremi il valore è quello esatto di min e di max.
 // sig: cifre a cui il valore è arrotondato.
+// Cursori a scala lineare, in più:
+//   maxOf(valori): l'estremo destro dipende dagli altri valori (per esempio la durata di un moto), e segue i loro cambiamenti;
+//   once: true – l'animazione va da dove si trova fino all'estremo destro e lì si ferma, invece di tornare indietro;
+//   view: true – muoverlo non fa uscire dallo stato notevole (per esempio il tempo lungo un moto già fissato dagli altri valori).
 const isInv = p => p.scale === 'inv';
 const isLog = p => p.scale === 'log' || isInv(p);
 const pos01 = (p, v) => (isInv(p)
@@ -162,6 +166,7 @@ export class Manipulate {
     for (const s of spec.setters || []) this.vals[s.id] = s.value;
     for (const c of spec.checks || []) this.vals[c.id] = c.value;
     this.book = { ...this.vals };
+    this.limits();
     this.build();
     onLang(() => this.relabel());
     this.relabel();
@@ -274,13 +279,14 @@ export class Manipulate {
     });
     if (marks.length) row.classList.add('has-marks');
     row.append(lab, rw, plus, out, anim);
+    const put = obj => (p.view ? this.viewSet(obj) : this.userSet(obj));
     const stepBy = d => {
       const st = +(p.step || (p.max - p.min) / 100);
       this.stop(p.id);
-      if (isLog(p)) this.userSet({ [p.id]: val01(p, pos01(p, this.vals[p.id]) + d * 0.01) });
-      else this.userSet({ [p.id]: Math.min(p.max, Math.max(p.min, this.vals[p.id] + d * st)) });
+      if (isLog(p)) put({ [p.id]: val01(p, pos01(p, this.vals[p.id]) + d * 0.01) });
+      else put({ [p.id]: Math.min(p.max, Math.max(p.min, this.vals[p.id] + d * st)) });
     };
-    r.addEventListener('input', () => { this.stop(p.id); this.userSet({ [p.id]: isLog(p) ? val01(p, +r.value / 1000) : +r.value }); this.hl(p.id); });
+    r.addEventListener('input', () => { this.stop(p.id); put({ [p.id]: isLog(p) ? val01(p, +r.value / 1000) : +r.value }); this.hl(p.id); });
     r.addEventListener('pointerdown', () => this.hl(p.id));
     r.addEventListener('focus', () => this.hl(p.id));
     r.addEventListener('pointerup', () => this.unhl());
@@ -291,7 +297,7 @@ export class Manipulate {
     });
     num.addEventListener('change', () => {
       const v = parseFloat(String(num.value).replace(',', '.'));
-      if (Number.isFinite(v)) { this.stop(p.id); this.userSet({ [p.id]: Math.min(p.max, Math.max(lo, v)) }); }
+      if (Number.isFinite(v)) { this.stop(p.id); put({ [p.id]: Math.min(p.max, Math.max(lo, v)) }); }
     });
     bDn.addEventListener('click', () => stepBy(-1));
     bUp.addEventListener('click', () => stepBy(1));
@@ -491,6 +497,7 @@ export class Manipulate {
     for (const p of s.params) {
       const u = this.ui[p.id];
       if (!u) continue;
+      if (p.maxOf && +u.r.max !== p.max) { u.r.max = p.max; u.num.max = p.max; }
       if (document.activeElement !== u.r) u.r.value = isLog(p) ? Math.round(1000 * pos01(p, V[p.id])) : V[p.id];
       u.out.textContent = show(p, V[p.id]);
       if (document.activeElement !== u.num) u.num.value = isLog(p) ? String(+(+V[p.id]).toPrecision(4)) : (+V[p.id]).toFixed(p.digits ?? 2);
@@ -581,6 +588,7 @@ export class Manipulate {
       }
       this.pending = true;
     }
+    this.limits();
     for (const [k, a] of Object.entries(this.anims)) {
       const p = this.P[k];
       let v;
@@ -592,6 +600,7 @@ export class Manipulate {
       } else {
         v = this.vals[k] + a.speed * dt;
         if (p.wrap) v = p.min + ((((v - p.min) % (p.max - p.min)) + (p.max - p.min)) % (p.max - p.min));
+        else if (p.once && v >= p.max) { v = p.max; delete this.anims[k]; }
         else if (v > p.max) { v = p.max; a.speed = -Math.abs(a.speed); }
         else if (v < p.min) { v = p.min; a.speed = Math.abs(a.speed); }
       }
@@ -602,6 +611,16 @@ export class Manipulate {
       this.pending = false;
       this.sync();
       this.spec.onChange?.(this.vals, this);
+    }
+  }
+
+  // gli estremi che dipendono dagli altri valori: il valore resta dentro il binario
+  limits() {
+    for (const p of this.spec.params) {
+      if (!p.maxOf) continue;
+      const mx = p.maxOf(this.vals);
+      if (Number.isFinite(mx) && mx > p.min) p.max = mx;
+      if (this.vals[p.id] > p.max) this.vals[p.id] = p.max;
     }
   }
 
@@ -655,7 +674,11 @@ export class Manipulate {
   play(id, o = {}) {
     const p = this.P[id];
     const k = o.speed ?? (this.ui[id]?.speed ?? 0.15) * (isLog(p) ? 1 : p.max - p.min);
-    this.anims[id] = { speed: Math.sign(this.anims[id]?.speed || 1) * Math.abs(k) };
+    if (p.once) {
+      // dall'estremo destro si riparte da capo
+      if (this.vals[id] >= p.max - 1e-9 * (p.max - p.min)) this.vals[id] = p.min;
+      this.anims[id] = { speed: Math.abs(k) };
+    } else this.anims[id] = { speed: Math.sign(this.anims[id]?.speed || 1) * Math.abs(k) };
     this.queue();
   }
   stop(id) { delete this.anims[id]; this.queue(); }

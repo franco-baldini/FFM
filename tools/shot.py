@@ -26,7 +26,7 @@ try:
             pg.screenshot(path=f'{out}/{name}_full.png', full_page=True)
             som = pg.locator('#sombrero .ffm-manip')
             som.screenshot(path=f'{out}/s_{name}_apertura.png')
-            for slug, tag in (('piacere-cinematico', 'k'), ('piacere-dinamico', 'd'), ('metrica-conforme', 'm'), ('grafo-contiguita', 'g'), ('condensazione', 'c'), ('pressione-vettore', 'p')):
+            for slug, tag in (('piacere-cinematico', 'k'), ('piacere-dinamico', 'd'), ('metrica-conforme', 'm'), ('grafo-contiguita', 'g'), ('condensazione', 'c'), ('pressione-vettore', 'p'), ('valli-secondarie', 'v')):
                 pg.locator(f'#{slug} .ffm-manip').screenshot(path=f'{out}/{tag}_{name}_apertura.png')
             if name == 'desk':
                 pg.locator('#angoscia .ffm-manip').screenshot(path=f'{out}/a_A.png')

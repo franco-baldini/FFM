@@ -148,4 +148,34 @@ out.pressione = { eps: PV.EPS, need: PV.NEED, well: PV.WELL, d_obj: PV.D_OBJ, ar
     const P = { q: PV.BOOK.q, th }, d = PV.describe(P);
     return { th, norm: d.vector.norm, angle: d.vector.angle, depth: d.object.depth, tauObj: d.tauObj, tips: pvLines(P).map(l => l.tip), tails: pvLines(P).map(l => l.tail) };
   }) };
+// --- Figura 16, le valli secondarie lungo la geodetica: il paesaggio, il moto della (13) lungo la linea rossa per varie
+// profondità delle valli e varie viscosità, i pulsi di piacere, l'energia meccanica, la soglia dell'arresto
+const VS = await import('../fig/valli-secondarie/model.js');
+const VS_PTS = [[1, 0], [0.9, 0], [0.832, 0], [0.7, 0.05], [0.5, -0.08], [0.3, 0.02], [0.239, 0], [0.1, 0.1], [0.05, -0.03], [0, 0], [-0.1, 0.2], [0.6, 0.3], [1.04, -0.33]];
+const VS_VEL = [[0, 0], [-0.4, 0], [-0.3, 0.2], [1.1, -0.7], [0.05, 0.9]];
+const vsRun = (a, g) => {
+  const m = VS.motion({ a, g }), fr = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99, 1];
+  return { a, g, kind: m.kind, name: m.name, T: m.T, tLast: m.tLast, steps: m.n, vorMax: m.vorMax,
+    endlust: m.endlust ? { p: m.endlust.pMax, s: m.endlust.sMax, t: m.endlust.tMax } : null,
+    pulses: m.pulses.map(q => [q.t0, q.t1, q.tMax, q.sMax, q.pMax, q.end ? 1 : 0]),
+    samples: fr.map(f => { const q = m.at(f * m.tLast); return [f * m.tLast, q.s, q.v, q.tau, q.p, q.E, q.Q]; }),
+    sMin: Math.min(...m.s), sMax: Math.max(...m.s), eFirst: m.E[0], eLast: m.E[m.n - 1],
+    pNeg: Math.min(...m.p), risePleasure: Math.max(...m.p.map((q, i) => (m.dtau[i] > 0 ? q : 0))) };
+};
+const vsGrid = [0, ...Array.from({ length: 61 }, (_, i) => VS.G_MIN * (VS.G_MAX / VS.G_MIN) ** (i / 60))];
+out.valli = {
+  eps: VS.EPS, well: VS.WELL, width: VS.WIDTH, valleys: VS.VALLEYS, domain: VS.DOMAIN, start: VS.START, k3: VS.K3, k4: VS.K4,
+  a_max: VS.A_MAX, g_min: VS.G_MIN, g_max: VS.G_MAX, t_cap: VS.T_CAP, t_still: VS.T_STILL, book: VS.BOOK,
+  points: VS_PTS, velocities: VS_VEL,
+  profile: Object.fromEntries([0, 0.5, 1, 2].map(a => [a, Array.from({ length: 41 }, (_, i) => { const q = VS.profile({ a }, i / 40); return [i / 40, q.tau, q.d1, q.d2]; })])),
+  field: Object.fromEntries([0.4, 1].map(a => [a, VS_PTS.map(([x, y]) => ({ tau: VS.tau2({ a }, x, y), grad: VS.grad2({ a }, x, y),
+    acc: VS_VEL.map(([vx, vy]) => VS.acc2({ a, g: 0.7 }, x, y, vx, vy)), acc0: VS_VEL.map(([vx, vy]) => VS.acc2({ a, g: 0 }, x, y, vx, vy)) }))])),
+  extrema: Object.fromEntries([0.25, 0.5, 1, 2].map(a => [a, VS.extrema({ a })])),
+  cost: Object.fromEntries([0, 0.5, 1, 2].map(a => [a, VS.cost({ a })])),
+  critical: Object.fromEntries([0, 0.1, 0.5, 1, 1.5, 2].map(a => [a, VS.critical({ a })])),
+  threshold: Object.fromEntries([0, 0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(a => [a, VS.threshold({ a })])),
+  runs: [[1, 0], [1, 0.3], [1, 0.4], [1, 0.6], [1, 0.62], [1, 0.65], [1, 0.7], [1, 1], [1, 5], [1, 8], [1, 15], [1, 20], [0.5, 0], [0.5, 0.2], [0.5, 0.45], [2, 0.3], [2, 1], [2, 12], [2, 20],
+    [0.2, 0.1], [0.2, 0.3], [0.05, 0], [0.05, 5], [0.01, 0], [0, 0], [0, 1]].map(([a, g]) => vsRun(a, g)),
+  sweep: Object.fromEntries([0.1, 0.25, 0.5, 1, 1.5, 2].map(a => [a, vsGrid.map(g => { const m = VS.motion({ a, g }); return [g, m.kind, m.name, m.T, m.pulses.length]; })]))
+};
 console.log(JSON.stringify(out, null, 1));

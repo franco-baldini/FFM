@@ -1,0 +1,11 @@
+{
+ "moto": "\\ddot{x}^{\\mu} + \\Gamma^{\\mu}_{\\nu\\rho}\\,\\dot{x}^{\\nu}\\,\\dot{x}^{\\rho} \\;=\\; -\\,g^{\\mu\\nu}\\,\\partial_{\\nu}\\tau \\;-\\; \\class{p-g}{\\gamma}\\,\\dot{x}^{\\mu} \\;\\class{ffm-hl-dim}{+\\; \\alpha^{\\mu}\\,\\sin(\\omega_{F}\\,t)}",
+ "piacere": "p \\;=\\; -k_{3}\\,(1 + k_{4}\\,\\tau)\\,\\dot{\\tau}\\cdot\\Theta(-\\dot{\\tau})",
+ "inv": "Q \\;=\\; \\dfrac{1}{\\tau + \\varepsilon}\\,,\\qquad g \\;=\\; Q^{-2}\\,g_{0}",
+ "energia": "E_{\\mathrm{mech}} \\;=\\; \\tfrac{1}{2}\\,Q^{-2}\\,\\|\\dot{x}\\|_{0}^{2} + \\tau\\,,\\qquad \\dfrac{dE_{\\mathrm{mech}}}{dt} \\;=\\; -\\,\\class{p-g}{\\gamma}\\,Q^{-2}\\,\\|\\dot{x}\\|_{0}^{2}",
+ "maup": "\\tilde{g} \\;=\\; 2\\,(E_{\\mathrm{mech}} - \\tau)\\cdot g",
+ "ro_tau": "\\tau(x(\\class{p-t}{t})) =",
+ "ro_p": "p(\\class{p-t}{t}) =",
+ "ro_E": "E_{\\mathrm{mech}}(\\class{p-t}{t}) =",
+ "ro_cost": "\\int\\! ds \\;=\\; \\int\\! \\dfrac{ds_{0}}{Q} \\;="
+}

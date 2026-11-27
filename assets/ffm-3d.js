@@ -89,6 +89,7 @@ export class View3D {
   }
 
   viewFrom(vp) {
+    this.ctrl._sphericalDelta?.set(0, 0, 0);          // la rotazione che il trascinamento aveva lasciato in corso si spegne qui
     const v = new THREE.Vector3(...vp).normalize();
     const d = this.Rb / Math.sin(THREE.MathUtils.degToRad(this.o.fov) / 2) * this.o.fit;
     this.cam.position.copy(v.multiplyScalar(d));
@@ -98,6 +99,7 @@ export class View3D {
   }
   viewDefault(dur = 0) { if (dur) this.flyTo(this.o.viewPoint, dur); else this.viewFrom(this.o.viewPoint); }
   flyTo(vp, dur = 900) {
+    this.ctrl._sphericalDelta?.set(0, 0, 0);
     const d = this.cam.position.distanceTo(this.ctrl.target);
     this.fly = { from: this.cam.position.clone().sub(this.ctrl.target).normalize(), to: new THREE.Vector3(...vp).normalize(), d, t0: performance.now(), dur };
   }
@@ -328,7 +330,7 @@ export class View3D {
   }
 
   // ghost: opacità di un'immagine tenue della sfera che resta visibile quando una superficie la nasconde
-  sphere(id, p, { r = 0.035, color = '#c62828', lift = true, glow = 0.35, opacity = 1, ghost = 0 } = {}) {
+  sphere(id, p, { r = 0.035, color = '#c62828', lift = true, glow = 0.35, opacity = 1, ghost = 0, ghostOrder = 20 } = {}) {
     let o = this.objs[id];
     if (!o) {
       o = this.objs[id] = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), this.mat(color, glow));
@@ -340,11 +342,11 @@ export class View3D {
     o.material.opacity = opacity;
     if (ghost > 0 && !o.userData.ghost) {
       const gm = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
-      gm.renderOrder = 20;
       o.add(gm);
       o.userData.ghost = gm;
     }
     if (o.userData.ghost) {
+      o.userData.ghost.renderOrder = ghostOrder;
       o.userData.ghost.material.color.set(color);
       o.userData.ghost.material.opacity = ghost * opacity;
       o.userData.ghost.visible = ghost * opacity > 0.01;
@@ -396,8 +398,9 @@ export class View3D {
     this.dirty = true;
   }
 
-  // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo); flat: senza ombreggiatura
-  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35, flat = false } = {}) {
+  // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo); flat: senza ombreggiatura;
+  // ghost: opacità di un'immagine tenue del tubo che resta visibile dove una superficie lo nasconde
+  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35, flat = false, ghost = 0 } = {}) {
     const old = this.objs[id];
     if (old) { this.scene.remove(old); old.traverse(c => c.geometry?.dispose()); }
     const grp = new THREE.Group();
@@ -418,6 +421,16 @@ export class View3D {
         cone.position.copy(base.clone().add(dir.clone().multiplyScalar(head / 2)));
         cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         grp.add(cone);
+      }
+      if (ghost > 0) {
+        const gmat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: ghost, depthTest: false, depthWrite: false });
+        for (const c of [...grp.children]) {
+          const gm = new THREE.Mesh(c.geometry, gmat);
+          gm.position.copy(c.position);
+          gm.quaternion.copy(c.quaternion);
+          gm.renderOrder = 19;
+          grp.add(gm);
+        }
       }
     }
     this.scene.add(grp);
