@@ -1,0 +1,325 @@
+{
+ "fonte": "immagine della Figura 17 nel manoscritto (v114), 2552 × 1672 pixel",
+ "dimensioni": [
+  2552,
+  1672
+ ],
+ "vertici": {
+  "sinistra": [
+   476,
+   797
+  ],
+  "alto": [
+   981,
+   410
+  ],
+  "destra": [
+   2092,
+   649
+  ],
+  "basso": [
+   1662,
+   1085
+  ]
+ },
+ "lato_vicino_lungo": [
+  [
+   1000,
+   930
+  ],
+  [
+   1078,
+   953
+  ],
+  [
+   1155,
+   976
+  ],
+  [
+   1232,
+   996
+  ],
+  [
+   1310,
+   1014
+  ],
+  [
+   1388,
+   1029
+  ],
+  [
+   1465,
+   1044
+  ],
+  [
+   1542,
+   1059
+  ],
+  [
+   1620,
+   1075
+  ]
+ ],
+ "lato_vicino_corto": [
+  [
+   1700,
+   1052
+  ],
+  [
+   1770,
+   986
+  ],
+  [
+   1840,
+   920
+  ],
+  [
+   1910,
+   845
+  ],
+  [
+   1980,
+   766
+  ],
+  [
+   2050,
+   692
+  ]
+ ],
+ "lato_coperto_dal_riquadro_da_x": [
+  743
+ ],
+ "anello_rosso": {
+  "centro": [
+   1171.2,
+   628.7
+  ],
+  "semiassi": [
+   131.8,
+   68.9
+  ],
+  "spessore": 13.0
+ },
+ "anelli_sottili": [
+  {
+   "cima_y": 570.5,
+   "semiasse": 124.0,
+   "copertura": 0.94
+  },
+  {
+   "cima_y": 581.5,
+   "semiasse": 107.5,
+   "copertura": 1.0
+  },
+  {
+   "cima_y": 595.5,
+   "semiasse": 90.5,
+   "copertura": 1.0
+  },
+  {
+   "cima_y": 613.0,
+   "semiasse": 75.0,
+   "copertura": 1.0
+  },
+  {
+   "cima_y": 632.5,
+   "semiasse": 59.5,
+   "copertura": 1.0
+  },
+  {
+   "cima_y": 653.0,
+   "semiasse": 44.5,
+   "copertura": 1.0
+  },
+  {
+   "cima_y": 672.0,
+   "semiasse": 29.0,
+   "copertura": 1.0
+  }
+ ],
+ "fondo_valle": [
+  1438,
+  990
+ ],
+ "frecce_blu": [
+  {
+   "pixel": 550,
+   "coda": [
+    1006,
+    533
+   ],
+   "punta": [
+    1068,
+    564
+   ]
+  },
+  {
+   "pixel": 681,
+   "coda": [
+    1370,
+    558
+   ],
+   "punta": [
+    1289,
+    582
+   ]
+  },
+  {
+   "pixel": 603,
+   "coda": [
+    991,
+    686
+   ],
+   "punta": [
+    1060,
+    660
+   ]
+  },
+  {
+   "pixel": 2464,
+   "coda": [
+    1386,
+    686
+   ],
+   "punta": [
+    1419,
+    895
+   ]
+  },
+  {
+   "pixel": 2911,
+   "coda": [
+    1778,
+    815
+   ],
+   "punta": [
+    1581,
+    945
+   ]
+  },
+  {
+   "pixel": 1251,
+   "coda": [
+    1310,
+    954
+   ],
+   "punta": [
+    1243,
+    923
+   ]
+  }
+ ],
+ "freccia_verde": [
+  {
+   "pixel": 1833,
+   "coda": [
+    1521,
+    1010
+   ],
+   "punta": [
+    1668,
+    956
+   ]
+  }
+ ],
+ "scritte": {
+  "fissazione (due righe)": [
+   1126,
+   360,
+   1592,
+   430
+  ],
+  "x_f": [
+   961,
+   482,
+   1000,
+   519
+  ],
+  "riquadro viola": [
+   744,
+   767,
+   1273,
+   922
+  ],
+  "x_obj e attrazione normale": [
+   1095,
+   1095,
+   1411,
+   1198
+  ],
+  "tau(x)": [
+   1938,
+   602,
+   2010,
+   639
+  ],
+  "titolo": [
+   417,
+   139,
+   2135,
+   185
+  ],
+  "legenda": [
+   332,
+   1569,
+   2274,
+   1605
+  ]
+ },
+ "vista": {
+  "azimut_gradi": -62.95,
+  "elevazione_gradi": 27.14,
+  "by": 0.7987,
+  "bz": 0.1922,
+  "distanza_in_raggi_del_riquadro": 10.76,
+  "scala": 8917.0,
+  "origine": [
+   1297.3,
+   821.5
+  ],
+  "intervallo_tensione": [
+   0.0,
+   1.05
+  ],
+  "scarto_rms_pixel": 0.65,
+  "pixel_per_unita_di_tensione": 205.0
+ },
+ "valle": {
+  "centro": [
+   0.315,
+   -0.1381
+  ],
+  "larghezza": 0.2976,
+  "profondita_assunta": 0.9
+ },
+ "polo": {
+  "centro": [
+   -0.3477,
+   0.2401
+  ],
+  "raggio_anello": 0.2085
+ },
+ "imbuto": {
+  "raggi": [
+   0.1962,
+   0.1701,
+   0.1432,
+   0.1186,
+   0.0941,
+   0.0704,
+   0.0459
+  ],
+  "profondita": [
+   0.0322,
+   0.0438,
+   0.0687,
+   0.1146,
+   0.1702,
+   0.232,
+   0.2852
+  ],
+  "profondita_al_centro": 0.3311,
+  "larghezza": 0.0826,
+  "scarto_massimo": 0.0125
+ }
+}

@@ -59,7 +59,8 @@ export class View3D {
     this.B = this.o.box;
     this.Rb = Math.hypot(...this.B);
     this.ctrl = new OrbitControls(this.cam, r.domElement);
-    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.12, enablePan: false, rotateSpeed: 0.75, zoomSpeed: 0.7, minDistance: this.Rb * 1.5, maxDistance: this.Rb * 8, autoRotateSpeed: 1.2 });
+    const d0 = this.Rb / Math.sin(THREE.MathUtils.degToRad(this.o.fov) / 2) * this.o.fit;      // la distanza della vista iniziale
+    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.12, enablePan: false, rotateSpeed: 0.75, zoomSpeed: 0.7, minDistance: this.Rb * 1.5, maxDistance: Math.max(this.Rb * 8, d0 * 2.2), autoRotateSpeed: 1.2 });
     this.ctrl.addEventListener('change', () => { this.dirty = true; });
     this.objs = {};
     this.labels = [];
@@ -92,8 +93,8 @@ export class View3D {
     this.ctrl._sphericalDelta?.set(0, 0, 0);          // la rotazione che il trascinamento aveva lasciato in corso si spegne qui
     const v = new THREE.Vector3(...vp).normalize();
     const d = this.Rb / Math.sin(THREE.MathUtils.degToRad(this.o.fov) / 2) * this.o.fit;
-    this.cam.position.copy(v.multiplyScalar(d));
-    this.ctrl.target.set(0, 0, 0);
+    this.ctrl.target.set(...(this.o.center || [0, 0, 0]));       // center: il punto guardato, se non è il centro del riquadro
+    this.cam.position.copy(v.multiplyScalar(d)).add(this.ctrl.target);
     this.ctrl.update();
     this.dirty = true;
   }
@@ -399,14 +400,15 @@ export class View3D {
   }
 
   // tubo lungo una sequenza di punti (dati); head: lunghezza della punta di freccia (mondo); flat: senza ombreggiatura;
-  // ghost: opacità di un'immagine tenue del tubo che resta visibile dove una superficie lo nasconde
-  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35, flat = false, ghost = 0 } = {}) {
+  // ghost: opacità di un'immagine tenue del tubo che resta visibile dove una superficie lo nasconde; opacity: opacità del tubo
+  path(id, pts, { r = 0.012, color = '#d4a017', head = 0, lift = 0, glow = 0.35, flat = false, ghost = 0, opacity = 1 } = {}) {
     const old = this.objs[id];
     if (old) { this.scene.remove(old); old.traverse(c => c.geometry?.dispose()); }
     const grp = new THREE.Group();
     const v = pts.map(p => { const w = this.W(...p); w.z += lift; return w; });
     if (v.length >= 2) {
       const m = flat ? new THREE.MeshBasicMaterial({ color }) : this.mat(color, glow);     // flat: tinta piena, come una linea disegnata
+      if (opacity < 1) { m.transparent = true; m.opacity = opacity; }
       const total = plen(v);
       const body = head ? truncate(v, Math.max(0.0001, total - head * 0.9)) : v;
       if (body.length >= 2) {
@@ -423,7 +425,7 @@ export class View3D {
         grp.add(cone);
       }
       if (ghost > 0) {
-        const gmat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: ghost, depthTest: false, depthWrite: false });
+        const gmat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: ghost * opacity, depthTest: false, depthWrite: false });
         for (const c of [...grp.children]) {
           const gm = new THREE.Mesh(c.geometry, gmat);
           gm.position.copy(c.position);
@@ -433,10 +435,29 @@ export class View3D {
         }
       }
     }
+    grp.visible = opacity > 0.01;
+    grp.userData.opacity = opacity;
+    grp.userData.ghost = ghost;
     this.scene.add(grp);
     this.objs[id] = grp;
     this.dirty = true;
     return grp;
+  }
+
+  // cambia l'opacità di un tubo già costruito, senza rifarne la geometria
+  fade(id, a) {
+    const o = this.objs[id];
+    if (!o || !o.isGroup || o.userData.opacity === a) return;
+    o.userData.opacity = a;
+    o.visible = a > 0.01;
+    o.traverse(c => {
+      if (!c.material) return;
+      const g = c.material.depthTest === false;                       // l'immagine tenue
+      c.material.transparent = g || a < 1;
+      c.material.opacity = g ? (o.userData.ghost || 0) * a : a;
+      c.material.needsUpdate = true;
+    });
+    this.dirty = true;
   }
 
   show(id, v) {
@@ -494,6 +515,7 @@ export class View3D {
   drawOverlay(ctx, scale, clear) {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (clear) ctx.clearRect(0, 0, this.w, this.h);
+    if (this.under) this.under(ctx, this);            // disegni della figura sotto gli assi e le scritte
     this.drawAxes(ctx);
     for (const L of this.labels) {
       if ((typeof L.show === 'function' ? L.show(this) : L.show) === false) continue;     // show: valore o funzione della vista
@@ -517,6 +539,7 @@ export class View3D {
       x0 = Math.max(4, Math.min(this.w - 4 - tw, x0));
       drawRich(ctx, txt, x0, y + dy, { ...o, align: 'left' });
     }
+    if (this.over) this.over(ctx, this);              // disegni della figura sopra le scritte
   }
 
   resize() {

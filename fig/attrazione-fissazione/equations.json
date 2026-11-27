@@ -1,0 +1,11 @@
+{
+ "norma": "\\|\\mathbf{F}(x)\\|_{g} \\;=\\; Q(x)\\cdot\\|\\nabla_{0}\\tau(x)\\|_{0}",
+ "inv": "Q(x) \\;=\\; \\dfrac{1}{\\tau(x)+\\varepsilon}\\,,\\qquad Q(x_{f}) \\;=\\; \\dfrac{\\class{p-r}{r}}{\\tau(x_{f})+\\varepsilon}",
+ "visc": "\\gamma(x) \\;=\\; \\gamma_{0} + \\delta\\gamma(x)\\,,\\qquad \\delta\\gamma(x_{f}) \\;=\\; A\\,\\class{p-r}{r}^{\\,\\class{p-n}{n}}",
+ "moto": "\\ddot{x}^{\\mu} + \\Gamma^{\\mu}_{\\nu\\rho}\\,\\dot{x}^{\\nu}\\,\\dot{x}^{\\rho} \\;=\\; -\\,g^{\\mu\\nu}\\,\\partial_{\\nu}\\tau \\;-\\; \\gamma\\,\\dot{x}^{\\mu} \\;\\class{ffm-hl-dim}{+\\; \\alpha^{\\mu}\\,\\sin(\\omega_{F}\\,t)}",
+ "soglia": "\\dfrac{(Q^{2}/\\gamma)_{x_{f}}}{(Q^{2}/\\gamma)_{0}} \\;=\\; \\dfrac{\\class{p-r}{r}^{2}\\,(\\gamma_{0}+a)}{\\gamma_{0}+a\\,\\class{p-r}{r}^{\\,\\class{p-n}{n}}}\\,,\\qquad n^{*} \\;=\\; 2+\\dfrac{\\ln\\!\\big(1+\\tfrac{\\gamma_{0}}{a}\\,(1-\\class{p-r}{r}^{-2})\\big)}{\\ln \\class{p-r}{r}}",
+ "ro_Q": "Q(x_{f}) =",
+ "ro_g": "\\gamma(x_{f}) =",
+ "ro_F": "\\|\\mathbf{F}(x_{f})\\|_{g} =",
+ "ro_ratio": "\\dfrac{(Q^{2}/\\gamma)_{x_{f}}}{(Q^{2}/\\gamma)_{0}} ="
+}

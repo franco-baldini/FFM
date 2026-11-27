@@ -178,4 +178,59 @@ out.valli = {
     [0.2, 0.1], [0.2, 0.3], [0.05, 0], [0.05, 5], [0.01, 0], [0, 0], [0, 1]].map(([a, g]) => vsRun(a, g)),
   sweep: Object.fromEntries([0.1, 0.25, 0.5, 1, 1.5, 2].map(a => [a, vsGrid.map(g => { const m = VS.motion({ a, g }); return [g, m.kind, m.name, m.T, m.pulses.length]; })]))
 };
+// --- Figura 17, attrazione normale e fissazione: la piega del §A1.1, i campi (tensione, investimento, viscosità), la
+// norma (10), l'accelerazione della (13), la soglia sull'esponente, gli anelli, le partenze, il moto dei nove punti
+const AF = await import('../fig/attrazione-fissazione/model.js');
+const AF_P = { libro: AF.BOOK, piatto5: { r: AF.R_BOOK, n: 5, d: 0 }, piatto3: { r: AF.R_BOOK, n: 3, d: 0 }, sotto: { r: AF.R_BOOK, n: 1.5, d: AF.D_PRINT },
+  senza: { r: 1, n: 3, d: AF.D_PRINT }, niente: { r: 1, n: 3, d: 0 }, medio: { r: 4, n: 2.5, d: 0.2 }, estremo: { r: 12, n: 5, d: 0.5 } };
+const AF_PTS = [[AF.POLE.x, AF.POLE.y], [AF.OBJ.x, AF.OBJ.y], [-0.4, 0.3], [-0.3, 0.2], [-0.5, 0.35], [0, 0], [0.2, -0.3], [0.5, 0.1], [-0.9, 0.7], [0.9, -0.7], [-0.36, 0.11], [-0.27, 0.27]];
+const AF_VEL = [[0, 0], [0.5, -0.3], [-0.2, 0.9], [3, 1], [-0.01, 0.02]];
+const afTimes = [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12];
+const afBis = (f, lo, hi) => { for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (f(mid)) hi = mid; else lo = mid; } return hi; };
+const afRun = P => {
+  const m = AF.motion(P), pts = [];
+  for (let k = 0; k <= m.K; k++) {
+    let dmin = 9, tIn = null, tOut = null, tObj = null;
+    for (let i = 0; i <= 12000; i++) {
+      const t = i / 1000, s = m.at(k, t);
+      dmin = Math.min(dmin, s.dPole);
+      if (tIn === null && s.inRing) tIn = t;
+      if (tIn !== null && s.inRing) tOut = t;
+      if (tObj === null && s.dObj < 0.05) tObj = t;
+    }
+    const e = m.at(k, m.T);
+    pts.push({ k, samples: afTimes.map(t => { const s = m.at(k, t); return [t, s.x, s.y, s.vx, s.vy, s.tau, s.dtau]; }), dmin, tIn, tOut: e.inRing ? null : tOut, tObj, endRing: e.inRing, endSpeed: e.speed, endDPole: e.dPole, stay: m.stay(k),
+      mirror: (() => { const a = m.at(k, 3.3), b = m.at(-k, 3.3); return [a.x, a.y, a.vx, a.vy, b.x, b.y, b.vx, b.vy]; })() });
+  }
+  return { P, steps: m.steps, counts: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map(t => [t, m.count(t).ring, m.count(t).valley]), pts };
+};
+out.attrazione = {
+  eps: AF.EPS, domain: AF.DOMAIN, obj: AF.OBJ, pole: AF.POLE, d_print: AF.D_PRINT, g0: AF.G0, a_dep: AF.A_DEP, n_book: AF.N_BOOK, r_book: AF.R_BOOK, fold_cal: AF.FOLD, book: AF.BOOK,
+  r_max: AF.R_MAX, n_max: AF.N_MAX, d_max: AF.D_MAX, t_end: AF.T_END, start: AF.START, npts: AF.NPTS, valley_r: AF.VALLEY_R,
+  fold: AF.fold(),
+  fold_curve: [0.1, 0.232, 0.5, 0.6559, 1, 1.336, 2, 2.069, 2.511, 3].map(B => [B, AF.foldCurve(B)]),
+  fields: Object.fromEntries(Object.entries(AF_P).map(([k, P]) => [k, AF_PTS.map(([x, y]) => ({ x, y, f: Array.from(AF.fields(P, x, y)), force: AF.forceNorm(P, x, y),
+    acc: AF_VEL.map(([vx, vy]) => AF.acc(P, x, y, vx, vy)), energy: AF_VEL.map(([vx, vy]) => AF.energy(P, x, y, vx, vy)) }))])),
+  nstar: [1, 1.0001, 1.5, 2, 3, 5, 8, 10, AF.R_BOOK, 12, 100].map(r => [r, AF.nStar(r)]),
+  ratio: [1, 2, 5, 10, AF.R_BOOK, 12].flatMap(r => [0, 1, 2, AF.nStar(r), 3, 5].map(n => [r, n, AF.transitRatio(r, n)])),
+  at_pole: Object.fromEntries(Object.entries(AF_P).map(([k, P]) => [k, AF.atPole(P)])),
+  rings: Object.fromEntries([1, 2, 5, AF.R_BOOK, 12].map(r => [r, AF.meshRings({ r, n: 3, d: 0 })])),
+  starts: Array.from({ length: AF.NPTS }, (_, i) => AF.startPoint(i - AF.START.k)),
+  runs: Object.fromEntries(Object.entries(AF_P).map(([k, P]) => [k, afRun(P)])),
+  // da quale esponente il punto centrale è ancora entro l'anello alla fine: con l'imbuto della stampa e con la tensione piatta
+  hold_print: afBis(n => AF.motion({ r: AF.R_BOOK, n, d: AF.D_PRINT }).at(0, AF.T_END).inRing, 1.2, 3),
+  hold_flat: afBis(n => AF.motion({ r: AF.R_BOOK, n, d: 0 }).at(0, AF.T_END).inRing, 3, 5),
+  held_vs_n: [1.5, 1.8, 2, 2.29, 2.5, 3, 4, 5].map(n => [n, AF.motion({ r: AF.R_BOOK, n, d: AF.D_PRINT }).count(AF.T_END).ring, AF.motion({ r: AF.R_BOOK, n, d: 0 }).count(AF.T_END).ring]),
+  held_vs_r: [1, 2, 3, 4, 6, 8, AF.R_BOOK, 12].map(r => [r, AF.motion({ r, n: 3, d: AF.D_PRINT }).count(AF.T_END).ring]),
+  // nessun punto esce dalla sezione disegnata, per nessuna combinazione dei cursori
+  excursion: (() => {
+    let worst = -9;
+    for (const r of [1, 2, 4, 7, AF.R_BOOK, 12]) for (const n of [0, 1, 2, 2.3, 3, 4, 5]) for (const d of [0, 0.1, 0.2, AF.D_PRINT, 0.5]) {
+      const m = AF.motion({ r, n, d });
+      for (const h of m.half) for (let i = 0; i < h.t.length; i++) worst = Math.max(worst, Math.abs(h.x[i]) - 1, Math.abs(h.y[i]) - 0.8);
+      for (let k = -m.K; k < 0; k++) for (let i = 0; i <= 400; i++) { const s = m.at(k, m.T * i / 400); worst = Math.max(worst, Math.abs(s.x) - 1, Math.abs(s.y) - 0.8); }
+    }
+    return worst;
+  })()
+};
 console.log(JSON.stringify(out, null, 1));

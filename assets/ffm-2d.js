@@ -25,7 +25,7 @@ export function niceTicks(lo, hi, n = 5) {
 export const fmtTick = (v, t) => fmt(v, t.d);
 
 // --- etichette miste: "parole $x_1$ altre parole"; nel modo matematico: _x, _{xy}, ^x, \dot{x}, lettere greche alla TeX;
-// {\rm obj} scrive le lettere in tondo, come nei pedici che sono parole
+// {\rm obj} scrive le lettere in tondo, come nei pedici che sono parole; {\bf F} in tondo nero, come i vettori
 const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', infty: '∞', cdot: '·', le: '≤', ge: '≥', partial: '∂' };
 // come in TeX, lo spazio che segue un comando non conta
 const greek = m => m.replace(/\\([A-Za-z]+) ?/g, (all, w) => (w === 'dot' ? all : GREEK[w] ?? all));
@@ -38,7 +38,7 @@ function parse(s) {
     part = greek(part);
     let j = 0;
     while (j < part.length) {
-      let lvl = 0, dot = false, rm = false, t = '';
+      let lvl = 0, dot = false, rm = false, bf = false, t = '';
       if (part[j] === '_' || part[j] === '^') {
         lvl = part[j] === '_' ? -1 : 1;
         j++;
@@ -57,7 +57,8 @@ function parse(s) {
         j += t.length;
       }
       if (t.startsWith('\\rm ')) { t = t.slice(4); rm = true; }
-      for (const ch of [...t]) runs.push({ t: ch, math: true, lvl, dot, rm });
+      if (t.startsWith('\\bf ')) { t = t.slice(4); rm = true; bf = true; }
+      for (const ch of [...t]) runs.push({ t: ch, math: true, lvl, dot, rm, bf });
     }
   });
   return runs;
@@ -72,7 +73,7 @@ function layout(ctx, s, o) {
     if (!r.math) font = `${o.italic ? 'italic ' : ''}${o.weight || 400} ${size}px ${FONTS.sans}`;
     else {
       const sz = r.lvl ? msize * 0.7 : msize;
-      font = `${isLetter(r.t) && !r.rm ? 'italic ' : ''}400 ${sz}px ${FONTS.serif}`;
+      font = `${isLetter(r.t) && !r.rm ? 'italic ' : ''}${r.bf ? 700 : 400} ${sz}px ${FONTS.serif}`;
       dy = r.lvl < 0 ? msize * 0.24 : r.lvl > 0 ? -msize * 0.36 : 0;
     }
     ctx.font = font;
