@@ -275,7 +275,8 @@ try:
         pg.locator('.ffm-manip').screenshot(path=f'{out}/f17_en.png')
         pg.locator('.ffm-lang button', has_text='IT').click(); pg.wait_for_timeout(500)
         cap = pg.locator('.ffm-cap').inner_text()
-        check('la didascalia è quella del libro', 'non è più basso di xobj: è più stretto' in cap and 'l’attrazione che si osserva è la risultante del trattenere' in cap and 'l’investimento entra e non esce' in cap)
+        check('la didascalia è quella del libro, con le due frasi su ciò che la figura disegna', 'non è più basso di xobj: è più stretto' in cap and 'l’attrazione che si osserva è la risultante del trattenere' in cap and 'l’investimento entra e non esce' in cap
+              and 'quella è il bordo rialzato della Figura 25' in cap and 'che è il caso del polo di ordine finito' in cap and 'quel caso la figura non lo disegna' in cap)
         txt = pg.locator('.ffm-text')
         heads = [x.inner_text() for x in txt.locator('h3').all()]; lists = [len(u.locator('li').all()) for u in txt.locator('ul').all()]
         obs = txt.locator('ul').nth(0).inner_text(); nd = txt.locator('ul').nth(1).inner_text()
