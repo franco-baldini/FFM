@@ -214,13 +214,16 @@ try:
         print(' varianti e lingua')
         azz = lambda im: int(((im[..., 2] > im[..., 0] + 25) & (im[..., 2] > 170)).sum())
         pesca = lambda im: int(((im[..., 0] > 200) & (im[..., 0] > im[..., 2] + 50) & (im[..., 1] > 140)).sum())
-        a_ = shot()
+        a_ = shot(); capA = pg.locator('.ffm-cap').inner_text()
         pg.locator('.ffm-pilot .ffm-btn', has_text='C').first.click(); pg.wait_for_timeout(1000)
-        c_ = shot()
+        c_ = shot(); capC = pg.locator('.ffm-cap').inner_text()
         check('variante A: la superficie ha il colore delle altre figure tridimensionali; variante C: l’azzurro chiaro della stampa, con la valle blu scuro',
               pesca(a_) > 60000 and azz(a_) < 5000 and azz(c_) > 60000 and pesca(c_) < 5000 and int(((c_[..., 2] > 90) & (c_[..., 0] < 40) & (c_[..., 1] < 100)).sum()) > 800, (pesca(a_), azz(a_), azz(c_), pesca(c_)))
         v3.screenshot(path=f'{out}/f17_C.png')
         pg.locator('.ffm-pilot .ffm-btn', has_text='B').first.click(); pg.wait_for_timeout(1000)
+        capB = pg.locator('.ffm-cap').inner_text()
+        check('la didascalia nomina il colore delle regioni piatte soltanto dove il colore dice la quota: azzurro chiaro nella C, giallo chiaro nella B, nessuno nella A',
+              'le regioni piatte sono ad alta tensione' in capA and 'azzurro' not in capA and 'le regioni piatte (azzurro chiaro) sono ad alta tensione' in capC and 'le regioni piatte (giallo chiaro) sono ad alta tensione' in capB)
         v3.screenshot(path=f'{out}/f17_B.png')
         pg.locator('.ffm-pilot .ffm-btn', has_text='A').first.click(); pg.wait_for_timeout(1000)
         pg.locator('.ffm-lang button', has_text='EN').click(); pg.wait_for_timeout(900)
