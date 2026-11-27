@@ -204,7 +204,37 @@ const afRun = P => {
   }
   return { P, steps: m.steps, counts: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map(t => [t, m.count(t).ring, m.count(t).valley]), pts };
 };
+// la prova della spinta: i due moti campionati, con l'istante e il punto d'uscita e la distanza massima dal fondo
+const afPushTimes = [0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 0.59, 1, 1.5, 2];
+const afPush = (P, e = AF.PUSH.energy, T = AF.T_PUSH) => {
+  const m = AF.pushed(P, T, e);
+  return { P, e, T, bottom: m.bottom, starts: m.starts, dirs: m.dirs, exit: m.exit, far: m.far, steps: m.steps,
+    exitAt: m.exit.map((t, i) => { if (t === null) return null; const s = m.at(i, t); return [s.x, s.y, s.vx, s.vy]; }),
+    samples: [0, 1].map(i => afPushTimes.filter(t => t <= T && (m.exit[i] === null || t < m.exit[i])).map(t => { const s = m.at(i, t); return [t, s.x, s.y, s.vx, s.vy, s.tau, s.dist]; })) };
+};
+// la spinta che basta a ciascun punto per lasciare la propria valle: quello dell'oggetto esce dalla sezione o resta oltre il
+// raggio della valle, quello del polo esce dalla sezione o resta fuori dall'anello rosso
+const afOut = (P, i, e) => { const m = AF.pushed(P, AF.T_END, e); return m.exit[i] !== null || m.at(i, AF.T_END).dist > (i === 0 ? AF.VALLEY_R : AF.POLE.ring); };
+const afThr = (P, i, top = 400) => { if (!afOut(P, i, top)) return null; let lo = 0.01, hi = top; for (let k = 0; k < 40; k++) { const mid = Math.sqrt(lo * hi); if (afOut(P, i, mid)) hi = mid; else lo = mid; } return hi; };
+// la salita che ciascun punto ha davanti: fino al bordo della sezione lungo la spinta, e fino alla sella fra l'imbuto e la valle
+const afClimb = P => {
+  const m = AF.pushed(P), b = m.bottom, d = m.dirs[1], e = m.at(0, m.exit[0] ?? 0);
+  let top = -1, at = 0;
+  for (let s = 0; s <= 0.6; s += 0.0005) { const t = AF.tau(P, b[0] + s * d[0], b[1] + s * d[1]); if (t > top) { top = t; at = s; } }
+  return { valley: m.exit[0] === null ? null : e.tau - AF.tau(P, AF.OBJ.x, AF.OBJ.y), edge: [e.x, e.y], pole: top - AF.tau(P, b[0], b[1]), saddle: at, tauBottom: AF.tau(P, b[0], b[1]) };
+};
 out.attrazione = {
+  push: {
+    energy: AF.PUSH.energy, toward: AF.PUSH.toward, t_push: AF.T_PUSH,
+    runs: Object.fromEntries(Object.entries(AF_P).map(([k, P]) => [k, afPush(P)])),
+    // con spinte diverse: fin dove arrivano i due punti, e se escono
+    scan: [0.25, 0.5, 0.9, 1, 1.5, 3].map(e => { const m = AF.pushed(AF.BOOK, AF.T_END, e); return { e, far: m.far.map(q => q.d), exit: m.exit, end: [0, 1].map(i => m.at(i, AF.T_END).dist) }; }),
+    climb: afClimb(AF.BOOK),
+    thr_obj: afThr(AF.BOOK, 0),
+    thr_pole: [2.3, 2.5, 3, 3.5, 4].map(n => [n, afThr({ ...AF.BOOK, n }, 1)]),
+    thr_pole_r: [2, 6, AF.R_BOOK, 12].map(r => [r, afThr({ ...AF.BOOK, r }, 1)]),
+    thr_pole_d: [0, 0.1, 0.2, AF.D_PRINT, 0.5].map(d => [d, afThr({ ...AF.BOOK, d }, 1)])
+  },
   eps: AF.EPS, domain: AF.DOMAIN, obj: AF.OBJ, pole: AF.POLE, d_print: AF.D_PRINT, g0: AF.G0, a_dep: AF.A_DEP, n_book: AF.N_BOOK, r_book: AF.R_BOOK, fold_cal: AF.FOLD, book: AF.BOOK,
   r_max: AF.R_MAX, n_max: AF.N_MAX, d_max: AF.D_MAX, t_end: AF.T_END, start: AF.START, npts: AF.NPTS, valley_r: AF.VALLEY_R,
   fold: AF.fold(),

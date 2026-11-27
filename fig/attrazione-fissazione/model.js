@@ -15,6 +15,12 @@
 // pendenza della valle dell'oggetto, che fa da gradiente esterno. La velocità di transito va come Q²/γ (§A1.4):
 // fra polo e fondo il rapporto è r² (γ0 + a)/(γ0 + a rⁿ), con a = A il deposito sul fondo, e vale uno alla soglia
 //     n* = 2 + ln(1 + (γ0/a)(1 − r⁻²)) / ln r .
+// Un punto lasciato in quiete non esce da solo da nessuna delle due valli, perché la viscosità può soltanto consumarne
+// l'energia (§9.2, eq. 18). La seconda prova mostra l'uscita: un punto fermo sul fondo di ciascuna riceve la stessa
+// spinta, cioè la stessa energia cinetica iniziale – una «perturbazione», nel linguaggio del §9.2. Quello di x_obj esce
+// dalla valle; quello di x_f no: «il blocco del flusso in uscita» è «l'impossibilità per l'investimento già depositato di
+// spostarsi» (§8.4). Il fondo dell'imbuto si può occupare perché qui il contrasto è finito, come sul grafo (§A1.4):
+// nel limite continuo, dove l'investimento diverge, il punto di fissazione non è né raggiunto né abbandonato (§10.5).
 
 export const EPS = 1e-3;                                  // ε della (12), §8.5.2
 export const DOMAIN = { x: [-1, 1], y: [-0.8, 0.8] };     // la sezione disegnata, con le proporzioni della stampa
@@ -26,8 +32,12 @@ export const N_BOOK = 3;                                  // l'esponente del dep
 export const FOLD = { c: 0.6, la: 1.2, chi: 6, tau: 2.601078 };   // la taratura del §A1.1 e la tensione a cui il libro legge le tre radici
 export const R_MAX = 12, N_MAX = 5, D_MAX = 0.5;          // estremi dei cursori
 export const T_END = 12;                                  // la durata del moto mostrato
+export const T_PUSH = 2;                                  // la durata della prova della spinta: i due moti si decidono entro l'unità
 export const START = { radius: 1, step: 6.5, k: 4 };      // le partenze: su un arco attorno a x_obj, a passi di sei gradi e mezzo ai due lati del polo
 export const NPTS = 2 * START.k + 1;
+// la prova della spinta: l'energia cinetica data ai due punti, pari alla tensione del plateau, e il punto verso cui è spinto
+// quello di x_obj, che è la punta della freccia verde della stampa (il «flusso in uscita»)
+export const PUSH = { energy: 1, toward: [0.758, -0.262] };
 export const VALLEY_R = 0.7;                              // entro questo raggio da x_obj un punto è contato «nella valle»: la tensione vi è scesa sotto 0,95
 
 // --- la piega del settore legato, §A1.1: all'equilibrio τ + ε = c/B + λ B³ − B⁵/χ
@@ -131,7 +141,8 @@ function phis(z, o) {
   return o;
 }
 
-export function integrate(P0, x0, y0, T = T_END, tol = 1e-7) {
+// v0: la velocità iniziale; clip: il moto finisce se il punto esce dalla sezione disegnata (l'istante è reso in «exit»)
+export function integrate(P0, x0, y0, T = T_END, tol = 1e-7, v0 = [0, 0], clip = false) {
   const P = pars(P0), F = new Float64Array(8), ph = new Float64Array(5), pf = new Float64Array(5);
   const N = [0, 0];
   // il termine non lineare: connessione, forza, e lo scarto della viscosità da quella d'inizio passo
@@ -170,9 +181,9 @@ export function integrate(P0, x0, y0, T = T_END, tol = 1e-7) {
     S[2] = pf[0] * uvx + h * (b1v * n1x + b2v * (n2x + n3x) + b4v * n4x);
     S[3] = pf[0] * uvy + h * (b1v * n1y + b2v * (n2y + n3y) + b4v * n4y);
   };
-  const ts = [0], xs = [x0], ys = [y0], vxs = [0], vys = [0];
-  let t = 0, x = x0, y = y0, vx = 0, vy = 0, h = 1e-3, guard = 0;
-  const HMAX = 0.08;
+  const ts = [0], xs = [x0], ys = [y0], vxs = [v0[0]], vys = [v0[1]];
+  let t = 0, x = x0, y = y0, vx = v0[0], vy = v0[1], h = 1e-3, guard = 0, exit = null;
+  const HMAX = 0.08, outside = (a, b) => Math.max(Math.abs(a) - DOMAIN.x[1], Math.abs(b) - DOMAIN.y[1]);
   while (t < T - 1e-12 && guard++ < 400000) {
     if (t + h > T) h = T - t;
     step(x, y, vx, vy, h);
@@ -186,19 +197,25 @@ export function integrate(P0, x0, y0, T = T_END, tol = 1e-7) {
       t += h;
       x = S[0] + (S[0] - fx) / 15; y = S[1] + (S[1] - fy) / 15; vx = S[2] + (S[2] - fvx) / 15; vy = S[3] + (S[3] - fvy) / 15;
       ts.push(t); xs.push(x); ys.push(y); vxs.push(vx); vys.push(vy);
+      if (clip && outside(x, y) > 0) {
+        // il punto è uscito in questo passo: lo si riporta sul bordo, lungo l'interpolante del passo
+        const n = ts.length, tr = { t: ts, x: xs, y: ys, vx: vxs, vy: vys };
+        let a = ts[n - 2], b = t;
+        for (let i = 0; i < 40; i++) { const mid = 0.5 * (a + b), q = hermite(tr, n - 2, mid); if (outside(q[0], q[1]) > 0) b = mid; else a = mid; }
+        const q = hermite(tr, n - 2, a);
+        ts[n - 1] = a; xs[n - 1] = q[0]; ys[n - 1] = q[1]; vxs[n - 1] = q[2]; vys[n - 1] = q[3];
+        exit = a;
+        break;
+      }
     }
     h = Math.min(HMAX, h * Math.min(3, Math.max(0.2, 0.9 * Math.pow(Math.max(err, 1e-10), -0.2))));
   }
-  return { t: Float64Array.from(ts), x: Float64Array.from(xs), y: Float64Array.from(ys), vx: Float64Array.from(vxs), vy: Float64Array.from(vys) };
+  return { t: Float64Array.from(ts), x: Float64Array.from(xs), y: Float64Array.from(ys), vx: Float64Array.from(vxs), vy: Float64Array.from(vys), exit };
 }
 
-// lo stato all'istante t lungo una traiettoria: interpolazione cubica di Hermite fra i passi
-function sample(tr, t) {
-  const n = tr.t.length;
-  if (t <= 0) return [tr.x[0], tr.y[0], tr.vx[0], tr.vy[0]];
-  if (t >= tr.t[n - 1]) return [tr.x[n - 1], tr.y[n - 1], tr.vx[n - 1], tr.vy[n - 1]];
-  let lo = 0, hi = n - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr.t[m] <= t) lo = m; else hi = m; }
+// lo stato all'istante t nel passo che comincia all'indice lo: interpolazione cubica di Hermite
+function hermite(tr, lo, t) {
+  const hi = lo + 1;
   const h = tr.t[hi] - tr.t[lo], s = (t - tr.t[lo]) / h, s2 = s * s, s3 = s2 * s;
   const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
   const d00 = (6 * s2 - 6 * s) / h, d10 = 3 * s2 - 4 * s + 1, d01 = -d00, d11 = 3 * s2 - 2 * s;
@@ -208,6 +225,15 @@ function sample(tr, t) {
     d00 * tr.x[lo] + d10 * tr.vx[lo] + d01 * tr.x[hi] + d11 * tr.vx[hi],
     d00 * tr.y[lo] + d10 * tr.vy[lo] + d01 * tr.y[hi] + d11 * tr.vy[hi]
   ];
+}
+// lo stato all'istante t lungo una traiettoria
+function sample(tr, t) {
+  const n = tr.t.length;
+  if (t <= 0) return [tr.x[0], tr.y[0], tr.vx[0], tr.vy[0]];
+  if (t >= tr.t[n - 1]) return [tr.x[n - 1], tr.y[n - 1], tr.vx[n - 1], tr.vy[n - 1]];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr.t[m] <= t) lo = m; else hi = m; }
+  return hermite(tr, lo, t);
 }
 
 // --- il moto dei punti per i valori correnti: le traiettorie da un lato della retta di simmetria sono calcolate,
@@ -248,3 +274,43 @@ export function motion(P0, T = T_END) {
   };
   return { P, T, K, half, at, count, track, stay, steps: half.map(h => h.t.length - 1) };
 }
+
+// --- la prova della spinta. Il fondo dell'imbuto: il minimo della tensione vicino al polo, che la pendenza della valle
+// sposta di poco dal centro; se l'abbassamento è troppo piccolo perché ci sia un minimo, è il centro del polo.
+export function poleBottom(P0) {
+  const P = pars(P0), F = new Float64Array(8), A = new Float64Array(8), B = new Float64Array(8), h = 1e-5;
+  let x = POLE.x, y = POLE.y;
+  for (let i = 0; i < 60; i++) {
+    fields(P, x, y, F); fields(P, x + h, y, A); fields(P, x, y + h, B);
+    const gx = F[1], gy = F[2], hxx = (A[1] - gx) / h, hxy = (A[2] - gy) / h, hyy = (B[2] - gy) / h, det = hxx * hyy - hxy * hxy;
+    if (!(det > 0 && hxx > 0)) break;
+    const dx = (hyy * gx - hxy * gy) / det, dy = (hxx * gy - hxy * gx) / det;
+    x -= dx; y -= dy;
+    if (Math.hypot(x - POLE.x, y - POLE.y) > POLE.ring) break;
+    if (Math.hypot(dx, dy) < 1e-12) return [x, y, true];
+  }
+  return [POLE.x, POLE.y, false];
+}
+// Due punti, uno sul fondo di x_obj e uno sul fondo di x_f, ricevono la stessa energia cinetica PUSH.energy, nella
+// metrica conforme: ½ Q⁻² |ẋ|² (§9.2, eq. 17). Quello di x_obj è spinto lungo la freccia verde della stampa, quello di x_f
+// verso l'oggetto, dove la pendenza della valle lo aiuterebbe a uscire.
+export function pushed(P0, T = T_PUSH, energy = PUSH.energy) {
+  const P = pars(P0), F = new Float64Array(8), b = poleBottom(P), a = Math.atan2(PUSH.toward[1] - OBJ.y, PUSH.toward[0] - OBJ.x);
+  const starts = [[OBJ.x, OBJ.y], [b[0], b[1]]], dirs = [[Math.cos(a), Math.sin(a)], [-UX, -UY]];
+  const tr = starts.map(([x, y], i) => { const v = fields(P, x, y, F)[4] * Math.sqrt(2 * energy); return integrate(P, x, y, T, 1e-7, [v * dirs[i][0], v * dirs[i][1]], true); });
+  // lo stato del punto i (0: quello di x_obj, 1: quello di x_f) all'istante t; gone: è uscito dalla sezione disegnata
+  const at = (i, t) => {
+    const [x, y, vx, vy] = sample(tr[i], Math.min(T, Math.max(0, t)));
+    fields(P, x, y, F);
+    const gone = tr[i].exit !== null && t >= tr[i].exit;
+    return { x, y, vx, vy, tau: F[0], Q: F[4], gamma: F[7], dtau: F[1] * vx + F[2] * vy, speed: gone ? 0 : Math.hypot(vx, vy), dist: Math.hypot(x - starts[i][0], y - starts[i][1]), gone };
+  };
+  // la distanza massima raggiunta dal proprio fondo e l'istante in cui è raggiunta
+  const far = tr.map((q, i) => {
+    let d = 0, t = 0;
+    for (let j = 0; j < q.t.length; j++) { const e = Math.hypot(q.x[j] - starts[i][0], q.y[j] - starts[i][1]); if (e > d) { d = e; t = q.t[j]; } }
+    return { d, t };
+  });
+  return { P, T, tr, at, starts, dirs, far, exit: tr.map(q => q.exit), steps: tr.map(q => q.t.length - 1), bottom: b };
+}
+

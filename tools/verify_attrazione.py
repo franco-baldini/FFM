@@ -7,11 +7,13 @@ Tre confronti:
   1. il codice della figura contro un calcolo rifatto qui da capo: i campi scritti di nuovo, con i gradienti per
      differenze finite; la norma (10) e l'accelerazione della (13) ricavate dalla metrica g = Q⁻² g0 con i simboli di
      Christoffel numerici (la figura usa la forma chiusa); il moto dei punti con un integratore diverso (LSODA; la
-     figura usa un integratore esponenziale suo); i conteggi, le soglie, gli anelli;
+     figura usa un integratore esponenziale suo); i conteggi, le soglie, gli anelli; la prova della spinta, con il
+     fondo dell'imbuto, i due moti, l'uscita dalla sezione e le spinte che bastano a uscire;
   2. ciò che il libro dice: la piega del §A1.1 con le sue tre radici e il contrasto «quasi undici»; la soglia n* con
      le cifre 2,299 e 5,461; il rapporto delle velocità di transito; la deviazione verso l'esterno di una ventina di
      gradi a tre ampiezze e di quasi sessanta a due; la (10) amplificata al polo; il polo stretto ma non basso; il
-     fondo viscoso che «fissa con facilità ma differenzia male»; e le cifre che la pagina cita;
+     fondo viscoso che «fissa con facilità ma differenzia male»; la stessa spinta che porta un punto fuori dalla valle
+     dell'oggetto e non fuori dal polo; e le cifre che la pagina cita;
   3. la figura a stampa, misurata sull'immagine (tools/stampa/figura17.json): la valle, il polo, l'anello, l'imbuto.
 """
 import json, os, sys
@@ -189,6 +191,57 @@ hp = bis(lambda n: held(n, DP), 1.2, 3); hf = bis(lambda n: held(n, 0), 3, 5)
 check('con l’imbuto della stampa il punto centrale resta al polo dallo stesso esponente', abs(hp - js['hold_print']) < 2e-3, 'qui %.4f, figura %.4f' % (hp, js['hold_print']))
 check('con la tensione piatta, dallo stesso esponente', abs(hf - js['hold_flat']) < 2e-3, 'qui %.4f, figura %.4f' % (hf, js['hold_flat']))
 
+# --- la prova della spinta: due punti fermi sui fondi ricevono la stessa energia cinetica, ½ Q⁻² |ẋ|²
+PU = js['push']; YB = js['domain']['y'][1]
+def pole_bottom(P):                                                         # il minimo della tensione vicino al polo, se c'è
+    p = XF.copy(); h = 1e-4; f = lambda a, b: tau(P, a, b)
+    for _ in range(80):
+        g = grad(f, p[0], p[1])
+        hxx = (f(p[0] + h, p[1]) - 2 * f(*p) + f(p[0] - h, p[1])) / h ** 2; hyy = (f(p[0], p[1] + h) - 2 * f(*p) + f(p[0], p[1] - h)) / h ** 2
+        hxy = (f(p[0] + h, p[1] + h) - f(p[0] + h, p[1] - h) - f(p[0] - h, p[1] + h) + f(p[0] - h, p[1] - h)) / (4 * h * h)
+        if hxx * hyy - hxy * hxy <= 0 or hxx <= 0: return XF.copy(), False
+        st = np.linalg.solve(np.array([[hxx, hxy], [hxy, hyy]]), g); p = p - st
+        if np.hypot(*(p - XF)) > POLE['ring']: return XF.copy(), False
+        if np.hypot(*st) < 1e-11: return p, True
+    return XF.copy(), False
+def leaves(t, s): return max(abs(s[0]) - 1, abs(s[1]) - YB)
+leaves.terminal = True; leaves.direction = 1
+def push_run(P, i, e=1.0, T=None):
+    b, _ = pole_bottom(P); x0 = XO if i == 0 else b
+    d = (np.array(PU['toward']) - XO) if i == 0 else (XO - XF); d = d / np.hypot(*d)
+    v = Q(P, *x0) * np.sqrt(2 * e)
+    return x0, solve_ivp(rhs(P), [0, PU['t_push'] if T is None else T], [x0[0], x0[1], v * d[0], v * d[1]], method='LSODA', rtol=1e-11, atol=1e-13, events=leaves, dense_output=True, max_step=0.01)
+pb = 0; pm = 0; pe = 0; pf = 0; pk = 0; pruns = {}
+for name, R in PU['runs'].items():
+    P = R['P']; b, ok = pole_bottom(P)
+    pb = max(pb, np.hypot(b[0] - R['bottom'][0], b[1] - R['bottom'][1]) + (ok != R['bottom'][2]))
+    for i in (0, 1):
+        x0, sol = push_run(P, i); pruns[(name, i)] = (x0, sol)
+        ex = sol.t_events[0][0] if len(sol.t_events[0]) else None
+        pe = max(pe, 9 if (ex is None) != (R['exit'][i] is None) else 0 if ex is None else abs(ex - R['exit'][i]) + np.hypot(sol.y_events[0][0][0] - R['exitAt'][i][0], sol.y_events[0][0][1] - R['exitAt'][i][1]))
+        for t, x, y, vx, vy, ta, di in R['samples'][i]:
+            q = sol.sol(t); pm = max(pm, np.hypot(q[0] - x, q[1] - y), np.hypot(q[2] - vx, q[3] - vy) / (1 + np.hypot(vx, vy)))
+            if t == 0: pk = max(pk, abs(0.5 * (vx * vx + vy * vy) / Q(P, x, y) ** 2 - PU['energy']))
+        tt = np.linspace(0, sol.t[-1], 4001); far = np.hypot(sol.sol(tt)[0] - x0[0], sol.sol(tt)[1] - x0[1]).max()
+        pf = max(pf, abs(far - R['far'][i]['d']))
+check('il fondo dell’imbuto, minimo della tensione vicino al polo, coincide (dove l’abbassamento non basta a farne uno, è il centro)', pb < 1e-6, '%.1e; con i valori del libro (%.4f, %.4f)' % (pb, *PU['runs']['libro']['bottom'][:2]))
+check('i due punti partono con la stessa energia cinetica nella metrica conforme, ½ Q⁻² |ẋ|² = %g' % PU['energy'], pk < 1e-9, '%.1e' % pk)
+check('i moti dei due punti coincidono con quelli rifatti con LSODA, in tutti i casi di prova', pm < 5e-4, 'scarto massimo %.1e su %d casi' % (pm, len(PU['runs'])))
+check('coincidono l’istante e il punto in cui un punto lascia la sezione', pe < 2e-3, '%.1e; il punto di x_obj esce a t = %.3f in (%.3f; %.3f)' % (pe, PU['runs']['libro']['exit'][0], *PU['runs']['libro']['exitAt'][0][:2]))
+check('e la distanza massima dal fondo', pf < 2e-3, '%.1e' % pf)
+# la (18) vale anche qui: il punto di x_f restituisce al mezzo tutta l'energia ricevuta
+x0, sol = pruns[('libro', 1)]; P = js['book']
+Em = lambda t: 0.5 * (sol.sol(t)[2] ** 2 + sol.sol(t)[3] ** 2) / Q(P, *sol.sol(t)[:2]) ** 2 + tau(P, *sol.sol(t)[:2])
+diss = quad(lambda t: gam(P, *sol.sol(t)[:2]) * (sol.sol(t)[2] ** 2 + sol.sol(t)[3] ** 2) / Q(P, *sol.sol(t)[:2]) ** 2, 0, sol.t[-1], points=[0.01, 0.03, 0.1, 0.3], limit=400)[0]
+check('lungo il moto del punto di x_f l’energia dissipata secondo la (18) è tutta la spinta', abs(diss - PU['energy']) < 2e-3 and abs(Em(0) - Em(sol.t[-1]) - PU['energy']) < 1e-6, '∫γ Q⁻² |ẋ|² dt = %.4f; E da %.4f a %.4f' % (diss, Em(0), Em(sol.t[-1])))
+# le spinte che bastano a uscire: appena sotto il valore della figura il punto resta, appena sopra esce
+def out(P, i, e):
+    x0, s = push_run(P, i, e, T_END)
+    return bool(len(s.t_events[0])) or np.hypot(s.y[0][-1] - x0[0], s.y[1][-1] - x0[1]) > (js['valley_r'] if i == 0 else POLE['ring'])
+thr = [('x_obj', js['book'], 0, PU['thr_obj'])] + [('x_f, n = %g' % n, dict(js['book'], n=n), 1, v) for n, v in PU['thr_pole']]
+tb = [(nm, v) for nm, P, i, v in thr if out(P, i, 0.98 * v) or not out(P, i, 1.02 * v)]
+check('le spinte che bastano a uscire sono quelle della figura, entro il due per cento', not tb, str(tb) if tb else ', '.join('%s: %.3g' % (nm, v) for nm, P, i, v in thr))
+
 print('2. Ciò che il libro dice')
 FC = js['fold_cal']; fold = lambda B: FC['c'] / B + FC['la'] * B ** 3 - B ** 5 / FC['chi']
 roots = [brentq(lambda B: fold(B) - FC['tau'], a, b) for a, b in ((0.05, 0.5), (0.8, 1.8), (2.2, 2.9))]
@@ -261,7 +314,9 @@ check('con i valori del libro cinque punti entrano nell’anello rosso e vi rest
       'i due più esterni passano a %.2f e %.2f dal centro del polo' % (R['pts'][3]['dmin'], R['pts'][4]['dmin']))
 osc = dense[('libro', 4)]; tt = np.linspace(0, T_END, 6001); dO = np.hypot(osc.sol(tt)[0] - XO[0], osc.sol(tt)[1] - XO[1])
 turns = int(np.sum((dO[1:-1] > dO[:-2]) & (dO[1:-1] > dO[2:]) & (tt[1:-1] > 4)))
-check('nella valle di x_obj il punto entra ed esce più volte', turns >= 6, '%d risalite fino a t = %g' % (turns, T_END))
+t_in = tt[np.argmax(dO < js['valley_r'])]
+check('nella valle di x_obj il punto oscilla sempre meno e non ne esce', turns >= 6 and dO[tt > t_in].max() < js['valley_r'] and dO[tt > 10].max() < 0.5 * dO[(tt > t_in + 0.5) & (tt < 6)].max(),
+      '%d risalite fino a t = %g; dopo l’ingresso non supera %.2f dal fondo' % (turns, T_END, dO[tt > t_in + 0.3].max()))
 S = runs['senza']
 check('senza la piega lo stesso imbuto non trattiene: chi vi entra ne esce', S['counts'][-1][1] == 0 and all(p['tOut'] is not None for p in S['pts'] if p['tIn'] is not None) and sum(p['tIn'] is not None for p in S['pts']) >= 3,
       'uscite a t = ' + ', '.join('%.1f' % p['tOut'] for p in S['pts'] if p['tIn'] is not None))
@@ -272,6 +327,29 @@ check('sul polo piatto, con n = 5, il punto centrale resta; con n = 3 lo attrave
       'con n = 3 esce dall’anello a t = %.2f' % F3['pts'][0]['tOut'])
 check('la pagina dice: il punto centrale resta al polo da n = 1,87 con l’imbuto della stampa e da n = 3,87 con la tensione piatta', round(js['hold_print'], 2) == 1.87 and round(js['hold_flat'], 2) == 3.87,
       '%.4f e %.4f' % (js['hold_print'], js['hold_flat']))
+# la prova della spinta
+L = PU['runs']['libro']; C = PU['climb']
+check('con i valori del libro la stessa spinta porta il punto di x_obj fuori dalla sezione e non quello di x_f', L['exit'][0] is not None and L['exit'][1] is None and L['far'][1]['d'] < POLE['ring'] / 2 and L['samples'][1][-1][6] < 1e-3,
+      'x_obj esce a t = %.2f; x_f si allontana di %.3f e a t = %g è a %.0e dal fondo' % (L['exit'][0], L['far'][1]['d'], L['samples'][1][-1][0], L['samples'][1][-1][6]))
+vc = tau(js['book'], *C['edge']) - tau(js['book'], *XO); bb, _ = pole_bottom(js['book']); dd = (XO - XF) / np.hypot(*(XO - XF))
+pc = max(tau(js['book'], *(bb + s_ * dd)) for s_ in np.linspace(0, 0.6, 6001)) - tau(js['book'], *bb)
+check('la pagina dice: una salita di 0,84 per x_obj e di 0,20 per x_f, e x_f che si allontana di 0,10', abs(vc - C['valley']) < 1e-6 and abs(pc - C['pole']) < 1e-5 and '%.2f' % vc == '0.84' and '%.2f' % pc == '0.20' and '%.2f' % L['far'][1]['d'] == '0.10',
+      '%.4f, %.4f e %.4f' % (vc, pc, L['far'][1]['d']))
+check('a trattenere non è la profondità: il punto che resta ha davanti la salita più bassa', pc < vc / 4 and tau(js['book'], *bb) > 6 * tau(js['book'], *XO), 'fondo dell’imbuto a %.3f, della valle a %.3f' % (tau(js['book'], *bb), tau(js['book'], *XO)))
+tp = dict((n, v) for n, v in PU['thr_pole'])
+check('la pagina dice: per uscire a x_obj serve una spinta di 0,94; a x_f di 1,39 con l’esponente 3, di 7,1 con 3,5 e di 52 con 4', '%.2f' % PU['thr_obj'] == '0.94' and '%.2f' % tp[3] == '1.39' and '%.1f' % tp[3.5] == '7.1' and '%.0f' % tp[4] == '52',
+      '%.4f; %.4f, %.3f, %.2f' % (PU['thr_obj'], tp[3], tp[3.5], tp[4]))
+check('«poco più della salita» per x_obj, «quasi sette volte la salita» per x_f', 1.05 < PU['thr_obj'] / vc < 1.2 and 6.5 < tp[3] / pc < 7, '%.2f e %.2f volte' % (PU['thr_obj'] / vc, tp[3] / pc))
+check('la spinta della figura sta fra le due: basta al primo e non al secondo', PU['thr_obj'] < PU['energy'] < tp[3])
+check('sotto la soglia dell’esponente, o senza la piega, esce anche il punto di x_f', PU['runs']['sotto']['exit'][1] is not None and PU['runs']['senza']['exit'][1] is not None,
+      'a t = %.2f e a t = %.2f' % (PU['runs']['sotto']['exit'][1], PU['runs']['senza']['exit'][1]))
+check('sul polo piatto con l’esponente 5 non si muove; con l’esponente 3 la pendenza della valle lo porta via', PU['runs']['piatto5']['far'][1]['d'] < 0.01 and PU['runs']['piatto3']['far'][1]['d'] > POLE['ring'],
+      '%.4f e %.3f' % (PU['runs']['piatto5']['far'][1]['d'], PU['runs']['piatto3']['far'][1]['d']))
+sc = {q['e']: q for q in PU['scan']}
+check('una spinta dimezzata non fa uscire nessuno dei due; una tripla li fa uscire entrambi', sc[0.5]['exit'] == [None, None] and max(sc[0.5]['end']) < 0.05 and None not in sc[3]['exit'],
+      'con 0,5 arrivano a %.2f e a %.2f' % tuple(sc[0.5]['far']))
+check('alzando l’esponente, il contrasto o l’abbassamento la spinta che il polo regge non cala', all(a[1] <= b[1] for k in ('thr_pole', 'thr_pole_r', 'thr_pole_d') for a, b in zip(PU[k], PU[k][1:])))
+check('la pagina dice: al polo la viscosità vale 254', '%.0f' % ap['libro']['gamma'] == '254', '%.1f' % ap['libro']['gamma'])
 check('la pagina dice: 4,84 invece di 0,447', '%.2f' % ap['libro']['force'] == '4.84' and '%.3f' % ap['libro']['force12'] == '0.447')
 hv = {n: (a, b) for n, a, b in js['held_vs_n']}
 check('alzando l’esponente i punti trattenuti non calano', all(hv[a][0] <= hv[b][0] and hv[a][1] <= hv[b][1] for a, b in zip(sorted(hv), sorted(hv)[1:])), str(js['held_vs_n']))
