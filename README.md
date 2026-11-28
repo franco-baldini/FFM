@@ -40,7 +40,7 @@ Le pagine citano il libro, e il libro cambia: qui si segna su quale versione cia
 Stato al 28 novembre 2026: tutte le pagine sono riscontrate sulla v121.
 
 - Dalla v115 alla v121 il manoscritto cambia in 130 capoversi e 10 note: 125 capoversi e tutte le note stanno nella Premessa e nella Parte I, fino al §4.5; gli altri cinque sono isolati (§8.5.2, §10.4, Appendici matematiche 2 e 3). Cambiano anche le immagini delle Figure 3 e 7. Le figure del sito toccate sono dunque le tre del capitolo 4.
-- Figure 4, 5 e 7 (`piacere-cinematico`, `piacere-dinamico`, `angoscia`): allineate alle correzioni delle versioni v117–v121 (la frase del ciclo unico nelle didascalie delle Figure 4 e 5, i parametri del disegno dichiarati nella didascalia della Figura 5, la condizione doppia del §4.5 e il valore limite sotto lo smorzamento critico per la Figura 7).
+- Figure 4, 5 e 7 (`piacere-cinematico`, `piacere-dinamico`, `angoscia`): applicate alla lettera le sei sostituzioni di `sito_allineamento_v117.md` (cartella `revisione/` del Progetto, copia in `FdMF-codice`): la frase del ciclo unico in chiusura delle didascalie delle Figure 4 e 5 e, nella didascalia della Figura 7, la condizione doppia del §4.5 com’è dalla v120. Fuori da quel documento, in più: le note di validità delle tre pagine (i parametri del disegno, che la didascalia della Figura 5 ora dichiara; il valore limite e il pavimento della soglia sull’afflusso) e due voci di «Che cosa osservare» nella Figura 7, che fanno vedere la condizione doppia con i cursori.
 - Figure 13–17: la didascalia della pagina contiene per intero quella del libro; per la Figura 17 il riscontro è parola per parola.
 - I passi fra caporali citati dal libro stanno tutti alla lettera nella v121.
 

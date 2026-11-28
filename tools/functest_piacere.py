@@ -19,7 +19,7 @@ def check(name, cond, info=''):
 
 # la frase che dalla v117 chiude le didascalie delle Figure 4 e 5
 CICLO = 'La figura mostra un solo ciclo: dopo il crollo la tensione è lasciata a zero, là dove l’eccitazione somatica, che non cessa, la farebbe risalire (§4.1).'
-CICLO_EN = 'The figure shows a single cycle: after the collapse the tension is left at zero, where the somatic excitation, which does not cease, would make it rise again (§4.1).'
+CICLO_EN = 'The figure shows a single cycle: after the collapse the tension is left at zero, whereas the somatic excitation, which does not cease, would make it rise again (§4.1).'
 cap = lambda pg: pg.locator('.ffm-cap').inner_text().replace('\xa0', ' ')
 valid = lambda pg: pg.locator('.ffm-valid').inner_text().replace('\xa0', ' ')
 
