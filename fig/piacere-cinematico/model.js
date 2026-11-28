@@ -1,6 +1,7 @@
 // Modello della figura «piacere-cinematico» — libro: §4.2, eq. (2), Figura 4.
 // Il modello cinematico non contiene forze: la tensione è prescritta, e la (2) ne dà la lettura come piacere.
-// La forma prescritta e i due coefficienti sono letti dal disegno del libro, che li dichiara illustrativi.
+// La forma prescritta è letta dal disegno del libro; i due coefficienti, che il libro dichiara illustrativi,
+// stanno dalla v117 nella didascalia della Figura 5.
 
 export const ENV_A = 21, ENV_T = 110;   // inviluppo concavo: A (1 − e^(−t/T))
 export const T_B = 200;                 // istante della Befriedigung, imposta

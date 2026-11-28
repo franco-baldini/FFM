@@ -17,6 +17,12 @@ def check(name, cond, info=''):
         bad.append(name)
     print(('  ok   ' if cond else '  NO   ') + name + (f'  [{info}]' if info != '' else ''))
 
+# la frase che dalla v117 chiude le didascalie delle Figure 4 e 5
+CICLO = 'La figura mostra un solo ciclo: dopo il crollo la tensione è lasciata a zero, là dove l’eccitazione somatica, che non cessa, la farebbe risalire (§4.1).'
+CICLO_EN = 'The figure shows a single cycle: after the collapse the tension is left at zero, where the somatic excitation, which does not cease, would make it rise again (§4.1).'
+cap = lambda pg: pg.locator('.ffm-cap').inner_text().replace('\xa0', ' ')
+valid = lambda pg: pg.locator('.ffm-valid').inner_text().replace('\xa0', ' ')
+
 GREEN = """() => {
   // conta i pixel verdi (la curva del piacere) sopra la linea di base, a sinistra della Befriedigung
   const c = document.querySelector('.ffm-2dc'), x = c.getContext('2d'), w = c.width, h = c.height;
@@ -59,6 +65,10 @@ try:
         check('apertura: 40 pulsi da 1,75 a 5,53; Endlust 9,49', ro('pulsi del') == '40   da 1,75 a 5,53' and ro('Endlust') == '9,49', f"{ro('pulsi del')} | {ro('Endlust')}")
         g0 = pg.evaluate(GREEN)
         check('apertura: i pulsi sono disegnati', g0 > 200, g0)
+        check('didascalia: si chiude con la frase del ciclo unico; i coefficienti sono quelli dichiarati dal libro', cap(pg).endswith(CICLO) and 'i valori che il libro dichiara nella didascalia della Figura 5' in valid(pg), cap(pg)[-60:])
+        z = pg.evaluate("""async () => { const M = await import('/fig/piacere-cinematico/model.js'); const s = M.sample({ form: 'saw', a: M.BOOK.a, per: M.BOOK.per });
+            const dopo = s.t.map((t, i) => [t, s.tau[i]]).filter(r => r[0] >= M.T_B + M.T_FALL - 1e-9); return [dopo.length, Math.max(...dopo.map(r => Math.abs(r[1]))), M.T_END]; }""")
+        check('dopo il crollo la tensione resta a zero fino alla fine dell\'asse', z[0] >= 2 and z[1] < 1e-12, z)
         pg.locator('.ffm-manip').screenshot(path=f'{out}/f4_apertura.png')
         state('Salita liscia')
         check('salita liscia: nessun pulso, resta l\'Endlust', ro('pulsi del') == 'nessuno' and ro('Endlust') == '9,49', ro('pulsi del'))
@@ -102,6 +112,7 @@ try:
         pg.locator('.ffm-modal .x').click()
         pg.locator('.ffm-lang button', has_text='EN').click(); pg.wait_for_timeout(500)
         check('inglese: letture e stati tradotti', pg.locator('.ffm-ro', has_text='Vorlust pulses').count() == 1 and btn('Smooth climb').count() == 1 and ro('Vorlust pulses') == '40   from 1.75 to 5.53', ro('Vorlust pulses'))
+        check('inglese: la frase del ciclo unico', cap(pg).endswith(CICLO_EN), cap(pg)[-60:])
         pg.locator('.ffm-lang button', has_text='IT').click()
         for v in 'BCA':
             pg.locator('.ffm-pilot .ffm-btn', has_text=v).first.click(); pg.wait_for_timeout(300)
@@ -115,6 +126,13 @@ try:
         check('apertura: asintoto 26; smorzamento 2, sovrasmorzato', ro('asintoto') == '26' and ro('smorzamento') == '2   sovrasmorzato', f"{ro('asintoto')} | {ro('smorzamento')}")
         check('apertura: 10 cadute, la prima a t = 80,6; incontro a t = 214', ro('cadute durante') == '10   la prima a t = 80,6' and ro('incontro con') == 't = 214', f"{ro('cadute durante')} | {ro('incontro con')}")
         check('apertura: Vorlust fino a 0,37, Endlust 7,17', ro('piacere') == 'Vorlust fino a 0,37   Endlust 7,17', ro('piacere'))
+        check('didascalia: si chiude con la frase del ciclo unico; i parametri sono quelli dichiarati dalla didascalia del libro', cap(pg).endswith(CICLO) and 'quelli che la didascalia della Figura 5 dichiara per il disegno' in valid(pg), cap(pg)[-60:])
+        z = pg.evaluate("""async () => { const M = await import('/fig/piacere-dinamico/model.js'); const C = M.course(M.BOOK, 0.95);
+            const dopo = C.t.map((t, i) => [t, C.tau[i]]).filter(r => r[0] >= C.tB + C.dur - 1e-9);
+            return [dopo.length, Math.max(...dopo.map(r => Math.abs(r[1]))), C.tauB / C.S.tinf, C.dur, 2 * Math.PI / M.BOOK.wF, M.BOOK.w0, M.BOOK.g, M.BOOK.Q, M.BOOK.a, M.K3, M.K4]; }""")
+        check('dopo il crollo la tensione resta a zero fino alla fine dell\'asse', z[0] >= 2 and z[1] < 1e-12, z[:2])
+        check('i parametri dell\'apertura sono quelli della didascalia: 0,05; 0,2; 0,065; periodo 13,7; 95 per cento; crollo 12; 0,76 e 0,145',
+              abs(z[2] - 0.95) < 2e-3 and abs(z[3] - 12) < 1e-9 and abs(z[4] - 13.7) < 1e-9 and z[5:] == [0.05, 0.2, 0.065, 0.065, 0.76, 0.145], z[2:])
         check('avviso della tensione negativa nascosto', not pg.locator('.ffm-ro.violet').is_visible())
         marks = pg.evaluate("() => [...document.querySelectorAll('.ffm-mark')].map(e => [e.textContent, getComputedStyle(e).display !== 'none', e.style.left])")
         check('tacche: 2ω0 e ωF sulla viscosità, Q_fonte sull\'ampiezza, ω0 sulla frequenza del forzamento', [m[0] for m in marks] == ['2ω0', 'ωF', 'Qfonte', 'ω0'] and all(m[1] for m in marks), marks)
@@ -165,6 +183,7 @@ try:
         pg.locator('.ffm-modal .x').click()
         pg.locator('.ffm-lang button', has_text='EN').click(); pg.wait_for_timeout(500)
         check('inglese: letture tradotte, simbolo dell\'eccitazione con «source»', ro('falls during') == '10   the first at t = 80.6' and ro('damping') == '2   overdamped' and 'source' in pg.locator('label[for=piacere-dinamico-Q]').inner_text(), f"{ro('falls during')} | {ro('damping')}")
+        check('inglese: la frase del ciclo unico', cap(pg).endswith(CICLO_EN), cap(pg)[-60:])
         pg.locator('.ffm-manip').screenshot(path=f'{out}/f5_en.png')
         pg.locator('.ffm-lang button', has_text='IT').click()
         for v in 'BCA':

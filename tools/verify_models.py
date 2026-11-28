@@ -57,13 +57,56 @@ print(f'massimo scarto JS/riferimento: {worst:.2e}')
 
 a = js['angoscia']
 print('\nCONFRONTO CON LA FIGURA 7 STAMPATA')
-print(f'  picco della derivata (stampa: 1,83, «quasi 4 volte la soglia»): {a["auto"]["peak"]:.3f} = {a["auto"]["peak"]/0.5:.2f} x soglia')
+print(f'  picco della derivata (stampa: 1,83; didascalia, dalla v117: «oltre tre volte e mezza la soglia»): {a["auto"]["peak"]:.3f} = {a["auto"]["peak"]/0.5:.2f} x soglia')
 print(f'  tensione massima, afflusso breve (stampa: circa 1,7): {a["auto"]["xmax"]:.3f}')
 print(f'  rampa lunga, tensione a t = 13 (stampa: circa 1,45): {a["lento"]["x13"]:.3f}; picco della derivata (stampa: circa 0,22): {a["lento"]["peak"]:.3f}')
 print(f'  segnale: sopra soglia per (stampa: 0,4): {a["segnale"]["above"]:.3f}; salto della derivata da {a["segnale"]["vBefore"]:.3f} a {a["segnale"]["vAfter"]:.3f} (stampa: picco circa 1,35)')
 print(f'  segnale: gradino della tensione dopo l’impulso, q/γ (stampa: +0,4): {1.2/3:.3f}')
 print(f'  Io preparato (γ = 13): picco {a["preparato"]["peak"]:.3f} < 0,5? {a["preparato"]["peak"] < 0.5}')
 print(f'  lattante (γ = 0,8 = 2ω0, soglia 0,3), rampa lunga: picco {a["lattante"]["peak"]:.3f}, sopra soglia per {a["lattante"]["above"]:.2f}; con soglia 0,5 non la supererebbe: per una rampa lenta la derivata tende a a/ω0² = {0.075/0.16:.3f}, indipendente da γ')
+
+# --- le correzioni delle versioni v117–v120 al §4.5 e alla didascalia della Figura 7
+# (registro_v117: D6, B7, C11, C12; registro_v120: C11b)
+print('\nLE PRECISAZIONI DELLE VERSIONI v117–v120 (§4.5, Figura 7)')
+fails = []
+def ok(cond, msg):
+    print(('  ok  ' if cond else '  NO  ') + msg)
+    if not cond: fails.append(msg)
+r = a['auto']['peak'] / 0.5
+ok(3.5 < r < 4, f'D6: il picco è «oltre tre volte e mezza la soglia»: {r:.2f}')
+ok(2.5 < 0.9 * 3 < 3, f'D6: l’afflusso dura «quasi tre volte il tempo di legame»: {0.9 * 3:.1f}')
+ok(1 < a['auto']['xmax'] / a['lento']['xmax'] < 1.3, f'B7: livello dell’afflusso breve «dello stesso ordine … e anzi un poco più alto»: {a["auto"]["xmax"]:.3f} contro {a["lento"]["xmax"]:.3f}')
+v = js['angoscia_v117']
+def peak_ref(q, T, g):
+    t, x, vv = run(dict(src='exc', prof='rect', q=q, T=T, g=g), 14)
+    return vv.max()
+dmax = 0
+for row in v['shortT']:
+    ref = peak_ref(5.4, row['T'], 3); dmax = max(dmax, abs(ref - row['peak']))
+pk = [row['peak'] for row in v['shortT']]
+ok(all(b > a_ for a_, b in zip(pk, pk[1:])) and pk[-1] < 5.4 and pk[-1] > 0.98 * 5.4,
+   'C11: accorciando il tempo la derivata cresce, ma l’immissione le aggiunge la quantità (5,4) e non di più: ' + ', '.join(f'T = {row["T"]}: {row["peak"]:.3f}' for row in v['shortT']))
+for row in v['small']:
+    ref = peak_ref(0.4, row['T'], 3); dmax = max(dmax, abs(ref - row['peak']))
+ok(all(row['peak'] < 0.4 < 0.5 for row in v['small']),
+   'C11b: a tensione ferma una quantità minore della soglia (0,4 contro 0,5) non basta in nessun tempo: ' + ', '.join(f'{row["peak"]:.3f}' for row in v['small']))
+for row in v['under']:
+    ref = peak_ref(row['Q'] * 12, 12, row['g']); dmax = max(dmax, abs(ref - row['peak']))
+lim = v['under'][0]['Q'] / W0
+ok(all(row['peak'] <= lim + 1e-9 for row in v['under']) and v['under'][0]['peak'] > 0.97 * lim,
+   f'C12: sotto lo smorzamento critico la derivata non supera Q/ω0 = {lim:.3f}: ' + ', '.join(f'γ = {row["g"]}: {row["peak"]:.3f}' for row in v['under']))
+for row in v['floor']:
+    ref = peak_ref(row['Q'] * 12, 12, row['g']); dmax = max(dmax, abs(ref - row['peak']))
+ok(all(row['peak'] < 0.5 for row in v['floor']) and v['floor'][0]['Q'] < W0 * 0.5,
+   f'C12: sotto il pavimento ω0·soglia = {W0 * 0.5:.2f} l’afflusso (0,19) non porta la derivata alla soglia con nessuna viscosità: ' + ', '.join(f'{row["peak"]:.3f}' for row in v['floor']))
+sg = {row['q']: row for row in v['signal']}
+for row in v['signal']:
+    t, x, vv = run(dict(src='ego', q=row['q'], g=3), 8)
+    i = int(np.argmax(np.diff(t) == 0))
+    dmax = max(dmax, abs(vv[i] - row['before']), abs(vv[i + 1] - row['after']))
+ok(abs(sg[0.33]['before'] - 0.167) < 1e-3 and sg[0.33]['after'] < 0.5 < sg[0.34]['after'] and sg[0.4]['after'] > 0.5 and sg[0.33]['above'] == 0 and sg[0.34]['above'] > 0,
+   f'C11b: dove la tensione sta già salendo ne basta meno: derivata {sg[0.33]["before"]:.3f} all’arrivo dell’impulso; un impulso di 0,33 non basta ({sg[0.33]["after"]:.3f}), uno di 0,34 sì ({sg[0.34]["after"]:.3f}), uno di 0,4, minore della soglia, la supera ({sg[0.4]["after"]:.3f})')
+ok(dmax < 2e-3, f'i numeri del modello JS coincidono con l’integrazione indipendente: scarto massimo {dmax:.1e}')
 
 s = js['sombrero']
 mu, la = np.sqrt(2), 1.0
@@ -107,3 +150,6 @@ for d in s['descents']:
         print(f'     regione con δ > 0,01: attesi 50 · JS {d["crep001"]} · continuo {crep(c, 0.01)} · mappa {crep(m, 0.01)}')
     print(f'     intervallo raddoppiato: resta 1/4 · JS {d["rest2"]:.4f} · continuo {rest(c, 2):.4f} · mappa {rest(m, 2):.4f}')
     print(f'     a metà eccedenza: restano JS {d["leftHalf"]:.3f} = 1/(2δ) con δ = {d["driftHalf"]:.5f}: {1/(2*d["driftHalf"]):.3f}')
+
+if fails:
+    sys.exit('PRECISAZIONI NON VERIFICATE: %d' % len(fails))

@@ -18,6 +18,21 @@ for (const [k, p] of Object.entries(presets)) {
   out.angoscia[k] = { peak: m.peak, tPeak: m.tPeak, above: m.above, xmax: m.xmax, x13: at(13).x, xEnd: sim.x[sim.x.length - 1] };
   if (p.src === 'ego') { const i = sim.t.findIndex((t, j) => j > 0 && t === sim.t[j - 1]); out.angoscia[k].vBefore = sim.v[i - 1]; out.angoscia[k].vAfter = sim.v[i]; }
 }
+// --- le precisazioni delle versioni v117–v120 al §4.5: la condizione doppia (sotto 1/γ l'immissione aggiunge alla
+// derivata la quantità stessa e non di più; a tensione ferma una quantità minore della soglia non basta mai, dove
+// la tensione sta già salendo ne basta meno) e il regime sottosmorzato (la derivata
+// non supera mai Q/ω0, sicché la soglia sull'afflusso ha per pavimento ω0 per il valore critico)
+const peakOf = (q, T, g) => A.metrics(A.simulate({ src: 'exc', prof: 'rect', q, T, g }, 14), 0.5).peak;
+out.angoscia_v117 = {
+  w0: A.W0,
+  shortT: [0.9, 0.5, 0.2, 0.05, 0.01].map(T => ({ T, peak: peakOf(5.4, T, 3) })),
+  small: [0.9, 0.2, 0.05, 0.01].map(T => ({ T, peak: peakOf(0.4, T, 3) })),
+  under: [0.01, 0.1, 0.4, 0.79].map(g => ({ g, Q: 0.6, peak: peakOf(0.6 * 12, 12, g) })),
+  floor: [0.01, 0.1, 0.4, 0.8, 3].map(g => ({ g, Q: 0.19, peak: peakOf(0.19 * 12, 12, g) })),
+  // v120: dove la tensione sta già salendo basta meno. L'impulso dell'Io sopra l'afflusso di fondo, a viscosità 3
+  signal: [0.33, 0.34, 0.4].map(q => { const s = A.simulate({ src: 'ego', q, g: 3 }, 8), i = s.t.findIndex((t, j) => j > 0 && t === s.t[j - 1]);
+    return { q, before: s.v[i - 1], after: s.v[i], peak: A.metrics(s, 0.5).peak, above: A.metrics(s, 0.5).above }; })
+};
 const P = { mu: Math.SQRT2, la: 1 };
 const ang = [...Array(360).keys()].map(k => S.V(S.vRad(P) * Math.cos(k * Math.PI / 180), S.vRad(P) * Math.sin(k * Math.PI / 180), P));
 // la discesa di riferimento fatta col campionatore della figura, a passi di un fotogramma (1/60 s = 0,104 unità di tempo)
